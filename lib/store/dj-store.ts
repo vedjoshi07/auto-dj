@@ -52,6 +52,7 @@ type DjStore = {
   setup: SetupSelection;
   wizardStep: number;
   history: PlayHistoryEntry[];
+  lastSetDurationSec: number;
   savedSets: SavedSet[];
   setOccasion: (occasion: Occasion | "any") => void;
   toggleLanguage: (language: Language) => void;
@@ -63,6 +64,7 @@ type DjStore = {
   setWizardStep: (step: number) => void;
   resetSetup: () => void;
   recordTrackOutcome: (track: Track, status: "played" | "skipped") => void;
+  setLastSetDurationSec: (seconds: number) => void;
   resetSession: () => void;
   hydrateSavedSets: () => void;
   saveCurrentSet: (name?: string) => SavedSet;
@@ -74,6 +76,7 @@ export const useDjStore = create<DjStore>((set, get) => ({
   setup: DEFAULT_SETUP,
   wizardStep: 1,
   history: [],
+  lastSetDurationSec: 0,
   savedSets: [],
 
   setOccasion: (occasion) =>
@@ -101,7 +104,9 @@ export const useDjStore = create<DjStore>((set, get) => ({
       history: [...s.history, { track, status, startedAt: Date.now() }],
     })),
 
-  resetSession: () => set({ history: [] }),
+  setLastSetDurationSec: (lastSetDurationSec) => set({ lastSetDurationSec }),
+
+  resetSession: () => set({ history: [], lastSetDurationSec: 0 }),
 
   hydrateSavedSets: () => set({ savedSets: readSavedSets() }),
 

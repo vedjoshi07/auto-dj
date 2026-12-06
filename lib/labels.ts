@@ -103,3 +103,36 @@ export const CROWD_LABELS: Record<CrowdMode, string> = {
   peak: "Peak (full josh)",
   "cool-down": "Cool-down (aaram se)",
 };
+
+export const OCCASION_ICONS: Record<Occasion, string> = {
+  "house-party": "🏠",
+  sangeet: "💃",
+  "garba-night": "🪔",
+  "road-trip": "🚗",
+  "college-fest": "🎓",
+  diwali: "✨",
+  holi: "🎨",
+  "chill-evening": "🌙",
+};
+
+export const GENRE_ICONS: Record<Genre, string> = {
+  "bollywood-dance": "🪩",
+  bhangra: "🥁",
+  "desi-hip-hop": "🎤",
+  retro: "📻",
+  sufi: "🕯️",
+  garba: "🪘",
+  lofi: "☕",
+  "classical-fusion": "🎶",
+  "indie-pop": "🎸",
+  devotional: "🪷",
+};
+
+export const MOOD_ICONS: Record<Mood, string> = {
+  masti: "🎉",
+  romantic: "💛",
+  josh: "⚡",
+  nostalgic: "🎞️",
+  chill: "🍃",
+  emotional: "💫",
+};

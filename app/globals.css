@@ -15,6 +15,13 @@
   --secondary-soft: rgba(255, 46, 136, 0.14);
   --border: rgba(255, 244, 230, 0.14);
   --beat: 0;
+
+  /* Motion tokens */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 600ms;
 }
 
 @theme inline {
@@ -52,13 +59,74 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
-@keyframes mehfil-glow-drift {
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes floatSlow {
   0%,
   100% {
     transform: translate3d(-3%, -2%, 0) scale(1);
   }
   50% {
     transform: translate3d(3%, 3%, 0) scale(1.06);
+  }
+}
+
+@keyframes pulseGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 18px rgba(255, 179, 0, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 34px rgba(255, 179, 0, 0.55);
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes typeCaret {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
   }
 }
 
@@ -72,12 +140,25 @@ input:focus-visible {
   }
 }
 
-@keyframes mehfil-spin {
+@keyframes mehfil-slide-next {
   from {
-    transform: rotate(0deg);
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
   }
   to {
-    transform: rotate(360deg);
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mehfil-slide-back {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -102,30 +183,83 @@ input:focus-visible {
   }
 }
 
-@keyframes mehfil-caret-blink {
-  0%,
-  49% {
-    opacity: 1;
+@keyframes mehfil-check-draw {
+  from {
+    stroke-dashoffset: 24;
   }
-  50%,
-  100% {
-    opacity: 0;
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
-@keyframes mehfil-toast-in {
+@keyframes mehfil-strike-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mehfil-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes mehfil-ripple {
   0% {
-    opacity: 0;
-    transform: translate3d(0, -12px, 0) scale(0.96);
+    opacity: 0.45;
+    transform: scale(0);
   }
   100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0;
+    transform: scale(2.8);
   }
+}
+
+.mehfil-fade-up {
+  animation: fadeUp var(--dur-base) var(--ease-out) both;
+}
+
+.mehfil-scale-in {
+  animation: scaleIn var(--dur-base) var(--ease-spring) both;
+}
+
+.mehfil-slide-next {
+  animation: mehfil-slide-next var(--dur-base) var(--ease-out) both;
+}
+
+.mehfil-slide-back {
+  animation: mehfil-slide-back var(--dur-base) var(--ease-out) both;
+}
+
+.mehfil-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 244, 230, 0.04) 25%,
+    rgba(255, 179, 0, 0.14) 50%,
+    rgba(255, 244, 230, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
 .mehfil-glow {
-  animation: mehfil-glow-drift 20s ease-in-out infinite;
+  animation: floatSlow 20s ease-in-out infinite;
+}
+
+.mehfil-pulse-glow {
+  animation: pulseGlow 2.4s ease-in-out infinite;
 }
 
 .mehfil-jaali-parallax {
@@ -133,7 +267,7 @@ input:focus-visible {
 }
 
 .mehfil-disc-spin {
-  animation: mehfil-spin 16s linear infinite;
+  animation: spinSlow 16s linear infinite;
 }
 
 .mehfil-beat-card {
@@ -150,7 +284,7 @@ input:focus-visible {
 }
 
 .mehfil-cue-enter {
-  animation: mehfil-cue-slide 480ms cubic-bezier(0.22, 1.24, 0.36, 1) both;
+  animation: mehfil-cue-slide 480ms var(--ease-spring) both;
 }
 
 .mehfil-eq-bar {
@@ -159,11 +293,30 @@ input:focus-visible {
 }
 
 .mehfil-caret {
-  animation: mehfil-caret-blink 900ms step-end infinite;
+  animation: typeCaret 900ms step-end infinite;
 }
 
 .mehfil-toast {
-  animation: mehfil-toast-in 260ms ease-out both;
+  animation: fadeUp 240ms var(--ease-spring) both;
+}
+
+.mehfil-check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: mehfil-check-draw 260ms var(--ease-out) both;
+}
+
+.mehfil-strike-line {
+  transform-origin: left;
+  animation: mehfil-strike-draw 420ms var(--ease-out) both;
+}
+
+.mehfil-shake {
+  animation: mehfil-shake 360ms ease-in-out;
+}
+
+.mehfil-ripple {
+  animation: mehfil-ripple 520ms var(--ease-out) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -171,7 +324,9 @@ input:focus-visible {
   .mehfil-jaali-parallax,
   .mehfil-disc-spin,
   .mehfil-eq-bar,
-  .mehfil-caret {
+  .mehfil-caret,
+  .mehfil-pulse-glow,
+  .mehfil-shimmer {
     animation: none;
   }
 
@@ -181,8 +336,28 @@ input:focus-visible {
     box-shadow: none;
   }
 
+  .mehfil-fade-up,
+  .mehfil-scale-in,
+  .mehfil-slide-next,
+  .mehfil-slide-back,
   .mehfil-cue-enter,
-  .mehfil-toast {
+  .mehfil-toast,
+  .mehfil-shake {
+    animation: fadeOnly 180ms ease-out both;
+  }
+
+  .mehfil-check-path,
+  .mehfil-strike-line,
+  .mehfil-ripple {
     animation: none;
+  }
+}
+
+@keyframes fadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

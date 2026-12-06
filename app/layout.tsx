@@ -4,7 +4,6 @@ import {
   Inter,
   Noto_Sans_Devanagari,
 } from "next/font/google";
-import { JaaliBackdrop } from "@/components/JaaliBackdrop";
 import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
@@ -59,7 +58,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${bricolage.variable} ${inter.variable} ${devanagari.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bg text-fg font-sans selection:bg-accent selection:text-[#14080C]">
-        <JaaliBackdrop />
         {children}
       </body>
     </html>
