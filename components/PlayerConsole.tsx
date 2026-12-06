@@ -1,0 +1,470 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { WaveformCanvas } from "@/components/WaveformCanvas";
+import { selectNext } from "@/lib/agent/selector";
+import {
+  DEFAULT_CROSSFADE_SEC,
+  DualDeckEngine,
+  formatTime,
+} from "@/lib/audio/engine";
+import { trackSource } from "@/lib/audio/track-source";
+import { useDjStore } from "@/lib/store/dj-store";
+import type { DeckId, Track } from "@/lib/types";
+
+export function PlayerConsole() {
+  const router = useRouter();
+  const setup = useDjStore((s) => s.setup);
+  const history = useDjStore((s) => s.history);
+  const recordTrackOutcome = useDjStore((s) => s.recordTrackOutcome);
+
+  const engineRef = useRef<DualDeckEngine | null>(null);
+  const excludedIdsRef = useRef<string[]>([]);
+
+  const [audioStarted, setAudioStarted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isCrossfading, setIsCrossfading] = useState(false);
+  const [playFull, setPlayFull] = useState(false);
+
+  const [activeDeck, setActiveDeck] = useState<DeckId>("A");
+  const [liveTrack, setLiveTrack] = useState<Track | null>(null);
+  const [cueTrack, setCueTrack] = useState<Track | null>(null);
+  const [agentReason, setAgentReason] = useState<string>(
+    "Tap Launch Decks to unlock Web Audio and cue your first track."
+  );
+
+  const [livePos, setLivePos] = useState(0);
+  const [setElapsed, setSetElapsed] = useState(0);
+  const setStartMsRef = useRef<number | null>(null);
+
+  const loadCueCandidate = useCallback(
+    async (
+      engine: DualDeckEngine,
+      cueDeckId: DeckId,
+      currentLive: Track | null,
+      extraExclude: string[] = []
+    ) => {
+      const excludeIds = [
+        ...excludedIdsRef.current,
+        ...extraExclude,
+        ...(currentLive ? [currentLive.id] : []),
+      ];
+      const nextChoice = selectNext(setup, useDjStore.getState().history, {
+        excludeIds,
+      });
+      const loaded = await engine.loadTrack(
+        cueDeckId,
+        nextChoice.track,
+        trackSource.resolveAudioUrl(nextChoice.track)
+      );
+      setCueTrack(loaded);
+      setAgentReason(nextChoice.reason);
+      return loaded;
+    },
+    [setup]
+  );
+
+  const triggerTransition = useCallback(
+    (outcome: "played" | "skipped") => {
+      const engine = engineRef.current;
+      if (!engine || !liveTrack || !cueTrack || engine.getIsCrossfading()) {
+        return;
+      }
+
+      const outgoingTrack = liveTrack;
+      const incomingTrack = cueTrack;
+      recordTrackOutcome(outgoingTrack, outcome);
+
+      setIsCrossfading(true);
+      setPlayFull(false);
+
+      engine.crossfade(DEFAULT_CROSSFADE_SEC, (newActiveDeck) => {
+        setActiveDeck(newActiveDeck);
+        setLiveTrack(incomingTrack);
+        setLivePos(incomingTrack.inPoint);
+        setIsCrossfading(false);
+
+        const nextCueDeck: DeckId = newActiveDeck === "A" ? "B" : "A";
+        void loadCueCandidate(engine, nextCueDeck, incomingTrack);
+      });
+    },
+    [cueTrack, liveTrack, loadCueCandidate, recordTrackOutcome]
+  );
+
+  const startSet = useCallback(async () => {
+    if (isLoading) return;
+    setIsLoading(true);
+    setErrorMsg(null);
+
+    try {
+      const engine = engineRef.current ?? new DualDeckEngine();
+      engineRef.current = engine;
+      await engine.resumeOnGesture();
+
+      const firstChoice = selectNext(setup, [], {
+        excludeIds: excludedIdsRef.current,
+      });
+      const loadedLive = await engine.loadTrack(
+        "A",
+        firstChoice.track,
+        trackSource.resolveAudioUrl(firstChoice.track)
+      );
+
+      engine.startAt("A", loadedLive.inPoint, 1);
+      setActiveDeck("A");
+      setLiveTrack(loadedLive);
+      setLivePos(loadedLive.inPoint);
+      setAudioStarted(true);
+      setIsPaused(false);
+      setStartMsRef.current = Date.now();
+
+      await loadCueCandidate(engine, "B", loadedLive);
+      setAgentReason(firstChoice.reason);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not initialize audio playback."
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isLoading, loadCueCandidate, setup]);
+
+  const handleTogglePause = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine || !audioStarted) return;
+    const paused = await engine.togglePause();
+    setIsPaused(paused);
+  }, [audioStarted]);
+
+  const handleTogglePlayFull = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine || !audioStarted) return;
+    const next = !playFull;
+    engine.setPlayFull(next);
+    setPlayFull(next);
+  }, [audioStarted, playFull]);
+
+  const handleRemoveNext = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine || !cueTrack || engine.getIsCrossfading()) return;
+    excludedIdsRef.current = [...excludedIdsRef.current, cueTrack.id];
+    const cueDeck = engine.getCueDeck();
+    await loadCueCandidate(engine, cueDeck, liveTrack);
+  }, [cueTrack, liveTrack, loadCueCandidate]);
+
+  const handleEndSet = useCallback(() => {
+    if (liveTrack && audioStarted) {
+      recordTrackOutcome(liveTrack, "played");
+    }
+    engineRef.current?.dispose();
+    engineRef.current = null;
+    router.push("/summary");
+  }, [audioStarted, liveTrack, recordTrackOutcome, router]);
+
+  const handleChangeFilters = useCallback(() => {
+    engineRef.current?.dispose();
+    engineRef.current = null;
+    router.push("/setup");
+  }, [router]);
+
+  // 100ms playhead & auto-crossfade watcher
+  useEffect(() => {
+    if (!audioStarted) return;
+    const id = setInterval(() => {
+      const engine = engineRef.current;
+      if (!engine) return;
+      const currentDeck = engine.getActiveDeck();
+      const pos = engine.getDeckPosition(currentDeck);
+      setLivePos(pos);
+
+      if (setStartMsRef.current && !engine.getIsPaused()) {
+        setSetElapsed(Math.floor((Date.now() - setStartMsRef.current) / 1000));
+      }
+
+      if (engine.shouldAutoCrossfade(DEFAULT_CROSSFADE_SEC)) {
+        triggerTransition("played");
+      }
+    }, 100);
+
+    return () => clearInterval(id);
+  }, [audioStarted, triggerTransition]);
+
+  // Keyboard shortcuts: Space = pause/resume, ArrowRight = skip
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!audioStarted) {
+          void startSet();
+        } else {
+          void handleTogglePause();
+        }
+      } else if (e.code === "ArrowRight") {
+        e.preventDefault();
+        if (audioStarted) {
+          triggerTransition("skipped");
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [audioStarted, handleTogglePause, startSet, triggerTransition]);
+
+  // Clean up AudioContext when leaving player route
+  useEffect(() => {
+    return () => {
+      engineRef.current?.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  const summaryParts = [
+    setup.language !== "Any" ? setup.language : null,
+    setup.genre !== "Any" ? setup.genre : "Open Format",
+    setup.mood !== "Any" ? setup.mood : null,
+    setup.crowd,
+  ].filter(Boolean);
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between gap-6 px-4 py-5 sm:px-8 sm:py-7">
+      {/* Top Bar */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <span className="font-display text-2xl tracking-[0.08em] text-fg">
+          CUE<span className="text-accent">01</span>
+        </span>
+
+        <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs">
+          <span className="text-fg">{summaryParts.join(" · ")}</span>
+          <button
+            type="button"
+            onClick={handleChangeFilters}
+            className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.12em] text-accent hover:underline"
+          >
+            Change
+          </button>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted tabular-nums">
+            Set {formatTime(setElapsed)} /{" "}
+            {liveTrack ? formatTime(liveTrack.duration) : "0:00"}
+          </span>
+          <button
+            type="button"
+            onClick={handleEndSet}
+            aria-label="End set and view summary"
+            className="cursor-pointer rounded-full border border-border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-muted transition-colors hover:border-fg/40 hover:text-fg"
+          >
+            Close
+          </button>
+        </div>
+      </header>
+
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200"
+        >
+          {errorMsg}
+        </div>
+      ) : null}
+
+      {!audioStarted ? (
+        <section className="my-auto flex flex-col items-center justify-center gap-6 rounded-3xl border border-accent-border bg-surface p-8 text-center sm:p-14">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
+            Dual Decks Ready · {summaryParts.join(" / ")}
+          </p>
+          <h1 className="font-display text-5xl tracking-[0.04em] text-fg sm:text-7xl">
+            Click to Unlock Audio
+          </h1>
+          <p className="max-w-md text-sm text-muted sm:text-base">
+            Browsers require a user gesture before Web Audio starts. Press start
+            to cue Deck A at its IN point and arm Deck B.
+          </p>
+          <button
+            type="button"
+            onClick={() => void startSet()}
+            disabled={isLoading}
+            className="cursor-pointer rounded-full bg-accent px-9 py-4 text-sm font-bold uppercase tracking-[0.16em] text-[#07080B] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+          >
+            {isLoading ? "Loading Decks..." : "Start Auto-Mix →"}
+          </button>
+        </section>
+      ) : (
+        <main className="grid grid-cols-1 gap-5 lg:grid-cols-[1.6fr_1fr]">
+          {/* LIVE Deck */}
+          <section
+            aria-label={`Live Deck ${activeDeck}`}
+            className="flex flex-col justify-between gap-6 rounded-3xl border border-accent-border bg-surface p-6 shadow-[0_0_40px_rgba(0,240,255,0.08)] sm:p-8"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="h-2.5 w-2.5 rounded-full bg-accent" />
+                <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+                  Live · Deck {activeDeck}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-muted">
+                <span>{liveTrack?.genre}</span>
+                <span>·</span>
+                <span className="tabular-nums">{liveTrack?.bpm} BPM</span>
+                <span>·</span>
+                <span>E{liveTrack?.energy}</span>
+              </div>
+            </div>
+
+            {liveTrack ? (
+              <>
+                <div>
+                  <h1 className="font-display text-4xl leading-[0.95] tracking-[0.02em] text-fg sm:text-6xl">
+                    {liveTrack.title}
+                  </h1>
+                  <p className="mt-1.5 text-base text-muted sm:text-lg">
+                    {liveTrack.artist}
+                  </p>
+                </div>
+
+                <WaveformCanvas
+                  peaks={liveTrack.peaks}
+                  duration={liveTrack.duration}
+                  position={livePos}
+                  inPoint={liveTrack.inPoint}
+                  outPoint={liveTrack.outPoint}
+                  ignoreOutPoint={playFull}
+                />
+              </>
+            ) : null}
+
+            {/* Agent Line & Transport Controls */}
+            <div className="space-y-4 border-t border-border pt-4">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-[#07080B]/70 px-4 py-3">
+                <p className="font-mono text-xs text-fg sm:text-sm">
+                  <span className="mr-2 text-accent">AGENT //</span>
+                  {isCrossfading
+                    ? `Crossfading into ${cueTrack?.title ?? "next track"}...`
+                    : agentReason}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => void handleTogglePause()}
+                  aria-label={isPaused ? "Resume playback" : "Pause playback"}
+                  className="cursor-pointer rounded-full bg-accent px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#07080B]"
+                >
+                  {isPaused ? "Resume" : "Pause"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => triggerTransition("skipped")}
+                  disabled={isCrossfading || !cueTrack}
+                  aria-label="Skip current track and crossfade to next"
+                  className="cursor-pointer rounded-full border border-border px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-fg transition-colors hover:border-accent hover:text-accent disabled:opacity-40"
+                >
+                  Skip
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={playFull}
+                  onClick={handleTogglePlayFull}
+                  className={`cursor-pointer rounded-full border px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+                    playFull
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-border text-muted hover:border-fg/40 hover:text-fg"
+                  }`}
+                >
+                  Play Full
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* CUEING Deck */}
+          <aside
+            aria-label={`Cueing Deck ${activeDeck === "A" ? "B" : "A"}`}
+            className="flex flex-col justify-between gap-5 rounded-3xl border border-border bg-surface/60 p-5 opacity-85 sm:p-6"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
+                  Cueing · Deck {activeDeck === "A" ? "B" : "A"}
+                </span>
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted tabular-nums">
+                  {cueTrack ? `${cueTrack.bpm} BPM · E${cueTrack.energy}` : "..."}
+                </span>
+              </div>
+
+              {cueTrack ? (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-3xl leading-[0.98] tracking-[0.02em] text-fg">
+                      {cueTrack.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-muted">{cueTrack.artist}</p>
+                    <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                      {cueTrack.genre} · {cueTrack.mood.join(" / ")}
+                    </p>
+                  </div>
+
+                  <WaveformCanvas
+                    peaks={cueTrack.peaks}
+                    duration={cueTrack.duration}
+                    position={cueTrack.inPoint}
+                    inPoint={cueTrack.inPoint}
+                    outPoint={cueTrack.outPoint}
+                    ignoreOutPoint={false}
+                    dimmed
+                  />
+                </div>
+              ) : (
+                <p className="text-sm text-muted">Cueing next track...</p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2.5 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={() => void handleRemoveNext()}
+                disabled={isCrossfading || !cueTrack}
+                className="cursor-pointer rounded-full border border-border px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted transition-colors hover:border-fg/40 hover:text-fg disabled:opacity-40"
+              >
+                Remove Next
+              </button>
+              <button
+                type="button"
+                onClick={() => triggerTransition("played")}
+                disabled={isCrossfading || !cueTrack}
+                aria-label="Crossfade to queued track now"
+                className="cursor-pointer rounded-full border border-accent-border bg-accent-soft px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-accent transition-colors hover:bg-accent hover:text-[#07080B] disabled:opacity-40"
+              >
+                Play Next →
+              </button>
+            </div>
+          </aside>
+        </main>
+      )}
+
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+        <span>Space: Pause / Resume · →: Skip</span>
+        <span>Played {history.length} transitions</span>
+      </footer>
+    </div>
+  );
+}
