@@ -4,9 +4,12 @@ import path from "node:path";
 import { selectNext } from "../lib/agent/selector.ts";
 import {
   clampCueRange,
+  computeBeatPulse,
   computeCrossfadeWindow,
   computeDeckPosition,
+  computeFrequencyLevels,
   computePeaksFromChannelData,
+  computeSimulatedLevels,
   formatTime,
   shouldTriggerCrossfade,
 } from "../lib/audio/engine.ts";
@@ -89,6 +92,21 @@ assert.equal(
   computePeaksFromChannelData(new Float32Array([0.2, -0.8, 0.4, 0.1]), 2).length,
   2
 );
+
+// Analyser levels + CORS silent fallback + beat pulse
+const sim = computeSimulatedLevels(120, 0);
+assert.ok(sim.bass > 0.5 && sim.overall > 0 && sim.overall <= 1);
+const corsFallback = computeFrequencyLevels(new Uint8Array(64), {
+  bpm: 128,
+  timeSec: 0,
+  isPlaying: true,
+});
+assert.ok(corsFallback.bass > 0.5 && corsFallback.overall > 0);
+const activeBins = new Uint8Array(128).fill(200);
+const realLevels = computeFrequencyLevels(activeBins);
+assert.ok(realLevels.bass > 0.7 && realLevels.mid > 0.7 && realLevels.treble > 0.7);
+assert.equal(computeBeatPulse(120, 0), 1);
+assert.ok(computeBeatPulse(120, 0.25) < 0.2);
 
 // 3. Validate Mehfil agent selection (Garba/Bhangra higher BPM, no repeats, no same-artist back-to-back)
 const setup: SetupSelection = {

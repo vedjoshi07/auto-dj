@@ -14,6 +14,7 @@
   --secondary-text: #FF6BA9;
   --secondary-soft: rgba(255, 46, 136, 0.14);
   --border: rgba(255, 244, 230, 0.14);
+  --beat: 0;
 }
 
 @theme inline {
@@ -61,12 +62,127 @@ input:focus-visible {
   }
 }
 
+@keyframes mehfil-jaali-shift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-24px, -16px, 0);
+  }
+}
+
+@keyframes mehfil-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mehfil-cue-slide {
+  0% {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mehfil-eq-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mehfil-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes mehfil-toast-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .mehfil-glow {
   animation: mehfil-glow-drift 20s ease-in-out infinite;
 }
 
+.mehfil-jaali-parallax {
+  animation: mehfil-jaali-shift 34s ease-in-out infinite;
+}
+
+.mehfil-disc-spin {
+  animation: mehfil-spin 16s linear infinite;
+}
+
+.mehfil-beat-card {
+  transition: box-shadow 140ms ease-out, border-color 140ms ease-out,
+    transform 600ms ease-in-out, opacity 600ms ease-in-out;
+  box-shadow: 0 0 calc(28px + var(--beat, 0) * 34px)
+    rgba(255, 179, 0, calc(0.08 + var(--beat, 0) * 0.22));
+}
+
+.mehfil-beat-chip {
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+  transform: scale(calc(1 + var(--beat, 0) * 0.06));
+  box-shadow: 0 0 calc(var(--beat, 0) * 14px) rgba(255, 179, 0, 0.35);
+}
+
+.mehfil-cue-enter {
+  animation: mehfil-cue-slide 480ms cubic-bezier(0.22, 1.24, 0.36, 1) both;
+}
+
+.mehfil-eq-bar {
+  transform-origin: bottom;
+  animation: mehfil-eq-pulse 720ms ease-in-out infinite;
+}
+
+.mehfil-caret {
+  animation: mehfil-caret-blink 900ms step-end infinite;
+}
+
+.mehfil-toast {
+  animation: mehfil-toast-in 260ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .mehfil-glow {
+  .mehfil-glow,
+  .mehfil-jaali-parallax,
+  .mehfil-disc-spin,
+  .mehfil-eq-bar,
+  .mehfil-caret {
+    animation: none;
+  }
+
+  .mehfil-beat-card,
+  .mehfil-beat-chip {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .mehfil-cue-enter,
+  .mehfil-toast {
     animation: none;
   }
 }

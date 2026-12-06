@@ -1,4 +1,4 @@
-/** Tasteful architectural jaali SVG motif + warm marigold/rani-pink glow backdrop. */
+/** Tasteful architectural jaali SVG motif with slow parallax shift + warm marigold/rani-pink glow. */
 export function JaaliBackdrop() {
   return (
     <div
@@ -13,7 +13,7 @@ export function JaaliBackdrop() {
         }}
       />
       <svg
-        className="h-full w-full opacity-[0.045]"
+        className="mehfil-jaali-parallax -inset-8 h-[calc(100%+64px)] w-[calc(100%+64px)] opacity-[0.048] will-change-transform"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
