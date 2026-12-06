@@ -1,23 +1,27 @@
 "use client";
 
 import { create } from "zustand";
+import { GENRE_LABELS, OCCASION_LABELS } from "@/lib/labels";
 import type {
-  CrowdVibe,
-  EnergyLevel,
+  CrowdSize,
+  EnergyCurve,
+  Genre,
+  Language,
+  Occasion,
   PlayHistoryEntry,
   SavedSet,
   SetupSelection,
   Track,
 } from "@/lib/types";
 
-const SAVED_SETS_KEY = "cue01.saved-sets.v1";
+const SAVED_SETS_KEY = "cue01.saved-sets.v2";
 
 const DEFAULT_SETUP: SetupSelection = {
-  language: "Any",
-  genre: "Any",
-  mood: "Any",
-  energy: "Any",
-  crowd: "Peak-Time",
+  languages: [],
+  genres: [],
+  occasion: "any",
+  energyCurve: "building",
+  crowdSize: "medium",
 };
 
 function readSavedSets(): SavedSet[] {
@@ -39,16 +43,24 @@ function writeSavedSets(sets: SavedSet[]): void {
   }
 }
 
+function toggleItem<T>(list: readonly T[], item: T): T[] {
+  return list.includes(item)
+    ? list.filter((entry) => entry !== item)
+    : [...list, item];
+}
+
 type DjStore = {
   setup: SetupSelection;
   wizardStep: number;
   history: PlayHistoryEntry[];
   savedSets: SavedSet[];
-  setLanguage: (language: string) => void;
-  setGenre: (genre: string) => void;
-  setMood: (mood: string) => void;
-  setEnergy: (energy: EnergyLevel | "Any") => void;
-  setCrowd: (crowd: CrowdVibe) => void;
+  toggleLanguage: (language: Language) => void;
+  clearLanguages: () => void;
+  toggleGenre: (genre: Genre) => void;
+  clearGenres: () => void;
+  setOccasion: (occasion: Occasion | "any") => void;
+  setEnergyCurve: (energyCurve: EnergyCurve) => void;
+  setCrowdSize: (crowdSize: CrowdSize) => void;
   setWizardStep: (step: number) => void;
   resetSetup: () => void;
   recordTrackOutcome: (track: Track, status: "played" | "skipped") => void;
@@ -65,21 +77,33 @@ export const useDjStore = create<DjStore>((set, get) => ({
   history: [],
   savedSets: [],
 
-  setLanguage: (language) =>
-    set((s) => ({ setup: { ...s.setup, language } })),
-  setGenre: (genre) => set((s) => ({ setup: { ...s.setup, genre } })),
-  setMood: (mood) => set((s) => ({ setup: { ...s.setup, mood } })),
-  setEnergy: (energy) => set((s) => ({ setup: { ...s.setup, energy } })),
-  setCrowd: (crowd) => set((s) => ({ setup: { ...s.setup, crowd } })),
+  toggleLanguage: (language) =>
+    set((s) => ({
+      setup: { ...s.setup, languages: toggleItem(s.setup.languages, language) },
+    })),
+  clearLanguages: () =>
+    set((s) => ({ setup: { ...s.setup, languages: [] } })),
+
+  toggleGenre: (genre) =>
+    set((s) => ({
+      setup: { ...s.setup, genres: toggleItem(s.setup.genres, genre) },
+    })),
+  clearGenres: () =>
+    set((s) => ({ setup: { ...s.setup, genres: [] } })),
+
+  setOccasion: (occasion) =>
+    set((s) => ({ setup: { ...s.setup, occasion } })),
+  setEnergyCurve: (energyCurve) =>
+    set((s) => ({ setup: { ...s.setup, energyCurve } })),
+  setCrowdSize: (crowdSize) =>
+    set((s) => ({ setup: { ...s.setup, crowdSize } })),
+
   setWizardStep: (wizardStep) => set({ wizardStep }),
   resetSetup: () => set({ setup: DEFAULT_SETUP, wizardStep: 1 }),
 
   recordTrackOutcome: (track, status) =>
     set((s) => ({
-      history: [
-        ...s.history,
-        { track, status, startedAt: Date.now() },
-      ],
+      history: [...s.history, { track, status, startedAt: Date.now() }],
     })),
 
   resetSession: () => set({ history: [] }),
@@ -90,13 +114,17 @@ export const useDjStore = create<DjStore>((set, get) => ({
     const { setup, history, savedSets } = get();
     const played = history.filter((h) => h.status === "played");
     const skipped = history.filter((h) => h.status === "skipped");
-    const labelParts = [
-      setup.genre !== "Any" ? setup.genre : "Open Format",
-      setup.crowd,
-    ];
+
+    const genreLabel =
+      setup.genres.length > 0
+        ? setup.genres.map((g) => GENRE_LABELS[g]).slice(0, 2).join(" + ")
+        : "All Genres";
+    const occasionLabel =
+      setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : "Any Vibe";
+
     const newSet: SavedSet = {
       id: `set-${Date.now()}`,
-      name: customName?.trim() || labelParts.join(" · "),
+      name: customName?.trim() || `${occasionLabel} · ${genreLabel}`,
       createdAt: new Date().toISOString(),
       setup,
       playedCount: played.length,

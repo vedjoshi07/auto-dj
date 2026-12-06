@@ -32,22 +32,31 @@ export const trackSource: TrackSource = new LocalTrackSource(
   rawTracks as Track[]
 );
 
-/** Pure filter helper shared by the setup wizard and DJ selection agent. */
+/** Pure multi-select filter helper shared by the setup wizard and DJ selection agent. */
 export function filterTracks(
   tracks: readonly Track[],
   setup: Partial<SetupSelection>
 ): Track[] {
   return tracks.filter((track) => {
-    if (setup.language && setup.language !== "Any" && track.language !== setup.language) {
+    if (
+      setup.languages &&
+      setup.languages.length > 0 &&
+      !setup.languages.includes(track.language)
+    ) {
       return false;
     }
-    if (setup.genre && setup.genre !== "Any" && track.genre !== setup.genre) {
+    if (
+      setup.genres &&
+      setup.genres.length > 0 &&
+      !setup.genres.includes(track.genre)
+    ) {
       return false;
     }
-    if (setup.mood && setup.mood !== "Any" && !track.mood.includes(setup.mood)) {
-      return false;
-    }
-    if (setup.energy && setup.energy !== "Any" && track.energy !== setup.energy) {
+    if (
+      setup.occasion &&
+      setup.occasion !== "any" &&
+      !track.occasion.includes(setup.occasion)
+    ) {
       return false;
     }
     return true;

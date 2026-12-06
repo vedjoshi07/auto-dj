@@ -10,6 +10,12 @@ import {
   formatTime,
 } from "@/lib/audio/engine";
 import { trackSource } from "@/lib/audio/track-source";
+import {
+  ENERGY_CURVE_LABELS,
+  GENRE_LABELS,
+  LANGUAGE_LABELS,
+  OCCASION_LABELS,
+} from "@/lib/labels";
 import { useDjStore } from "@/lib/store/dj-store";
 import type { DeckId, Track } from "@/lib/types";
 
@@ -33,7 +39,7 @@ export function PlayerConsole() {
   const [liveTrack, setLiveTrack] = useState<Track | null>(null);
   const [cueTrack, setCueTrack] = useState<Track | null>(null);
   const [agentReason, setAgentReason] = useState<string>(
-    "Tap Launch Decks to unlock Web Audio and cue your first track."
+    "Tap Start Auto-Mix to cue Deck A and wake up the room."
   );
 
   const [livePos, setLivePos] = useState(0);
@@ -125,7 +131,9 @@ export function PlayerConsole() {
       setAgentReason(firstChoice.reason);
     } catch (err) {
       setErrorMsg(
-        err instanceof Error ? err.message : "Could not initialize audio playback."
+        err instanceof Error
+          ? err.message
+          : "Could not start Web Audio playback."
       );
     } finally {
       setIsLoading(false);
@@ -170,7 +178,6 @@ export function PlayerConsole() {
     router.push("/setup");
   }, [router]);
 
-  // 100ms playhead & auto-crossfade watcher
   useEffect(() => {
     if (!audioStarted) return;
     const id = setInterval(() => {
@@ -192,7 +199,6 @@ export function PlayerConsole() {
     return () => clearInterval(id);
   }, [audioStarted, triggerTransition]);
 
-  // Keyboard shortcuts: Space = pause/resume, ArrowRight = skip
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -224,7 +230,6 @@ export function PlayerConsole() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [audioStarted, handleTogglePause, startSet, triggerTransition]);
 
-  // Clean up AudioContext when leaving player route
   useEffect(() => {
     return () => {
       engineRef.current?.dispose();
@@ -233,15 +238,18 @@ export function PlayerConsole() {
   }, []);
 
   const summaryParts = [
-    setup.language !== "Any" ? setup.language : null,
-    setup.genre !== "Any" ? setup.genre : "Open Format",
-    setup.mood !== "Any" ? setup.mood : null,
-    setup.crowd,
+    setup.languages.length > 0
+      ? setup.languages.map((l) => LANGUAGE_LABELS[l]).slice(0, 2).join(" / ")
+      : "All Languages",
+    setup.genres.length > 0
+      ? setup.genres.map((g) => GENRE_LABELS[g]).slice(0, 2).join(" / ")
+      : "All Genres",
+    setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : null,
+    ENERGY_CURVE_LABELS[setup.energyCurve],
   ].filter(Boolean);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between gap-6 px-4 py-5 sm:px-8 sm:py-7">
-      {/* Top Bar */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <span className="font-display text-2xl tracking-[0.08em] text-fg">
           CUE<span className="text-accent">01</span>
@@ -286,14 +294,14 @@ export function PlayerConsole() {
       {!audioStarted ? (
         <section className="my-auto flex flex-col items-center justify-center gap-6 rounded-3xl border border-accent-border bg-surface p-8 text-center sm:p-14">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-            Dual Decks Ready · {summaryParts.join(" / ")}
+            Decks Armed · {summaryParts.join(" / ")}
           </p>
           <h1 className="font-display text-5xl tracking-[0.04em] text-fg sm:text-7xl">
-            Click to Unlock Audio
+            Ready When You Are
           </h1>
           <p className="max-w-md text-sm text-muted sm:text-base">
-            Browsers require a user gesture before Web Audio starts. Press start
-            to cue Deck A at its IN point and arm Deck B.
+            One tap unlocks browser audio, cues Deck A at its IN point, and
+            preloads the next track on Deck B.
           </p>
           <button
             type="button"
@@ -306,7 +314,6 @@ export function PlayerConsole() {
         </section>
       ) : (
         <main className="grid grid-cols-1 gap-5 lg:grid-cols-[1.6fr_1fr]">
-          {/* LIVE Deck */}
           <section
             aria-label={`Live Deck ${activeDeck}`}
             className="flex flex-col justify-between gap-6 rounded-3xl border border-accent-border bg-surface p-6 shadow-[0_0_40px_rgba(0,240,255,0.08)] sm:p-8"
@@ -318,8 +325,14 @@ export function PlayerConsole() {
                   Live · Deck {activeDeck}
                 </span>
               </div>
-              <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-muted">
-                <span>{liveTrack?.genre}</span>
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-muted">
+                <span>
+                  {liveTrack ? GENRE_LABELS[liveTrack.genre] : ""}
+                </span>
+                <span>·</span>
+                <span>
+                  {liveTrack ? LANGUAGE_LABELS[liveTrack.language] : ""}
+                </span>
                 <span>·</span>
                 <span className="tabular-nums">{liveTrack?.bpm} BPM</span>
                 <span>·</span>
@@ -333,9 +346,12 @@ export function PlayerConsole() {
                   <h1 className="font-display text-4xl leading-[0.95] tracking-[0.02em] text-fg sm:text-6xl">
                     {liveTrack.title}
                   </h1>
-                  <p className="mt-1.5 text-base text-muted sm:text-lg">
-                    {liveTrack.artist}
-                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-muted sm:text-base">
+                    <span>{liveTrack.artist}</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted/80">
+                      License: {liveTrack.license}
+                    </span>
+                  </div>
                 </div>
 
                 <WaveformCanvas
@@ -349,7 +365,6 @@ export function PlayerConsole() {
               </>
             ) : null}
 
-            {/* Agent Line & Transport Controls */}
             <div className="space-y-4 border-t border-border pt-4">
               <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-[#07080B]/70 px-4 py-3">
                 <p className="font-mono text-xs text-fg sm:text-sm">
@@ -396,7 +411,6 @@ export function PlayerConsole() {
             </div>
           </section>
 
-          {/* CUEING Deck */}
           <aside
             aria-label={`Cueing Deck ${activeDeck === "A" ? "B" : "A"}`}
             className="flex flex-col justify-between gap-5 rounded-3xl border border-border bg-surface/60 p-5 opacity-85 sm:p-6"
@@ -404,7 +418,7 @@ export function PlayerConsole() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-                  Cueing · Deck {activeDeck === "A" ? "B" : "A"}
+                  Up Next · Deck {activeDeck === "A" ? "B" : "A"}
                 </span>
                 <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted tabular-nums">
                   {cueTrack ? `${cueTrack.bpm} BPM · E${cueTrack.energy}` : "..."}
@@ -417,9 +431,12 @@ export function PlayerConsole() {
                     <h2 className="font-display text-3xl leading-[0.98] tracking-[0.02em] text-fg">
                       {cueTrack.title}
                     </h2>
-                    <p className="mt-1 text-sm text-muted">{cueTrack.artist}</p>
+                    <p className="mt-1 text-sm text-muted">
+                      {cueTrack.artist} · {cueTrack.license}
+                    </p>
                     <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
-                      {cueTrack.genre} · {cueTrack.mood.join(" / ")}
+                      {LANGUAGE_LABELS[cueTrack.language]} ·{" "}
+                      {GENRE_LABELS[cueTrack.genre]}
                     </p>
                   </div>
 
@@ -463,7 +480,7 @@ export function PlayerConsole() {
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
         <span>Space: Pause / Resume · →: Skip</span>
-        <span>Played {history.length} transitions</span>
+        <span>{history.length} transitions logged</span>
       </footer>
     </div>
   );

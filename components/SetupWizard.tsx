@@ -3,44 +3,80 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { filterTracks, trackSource } from "@/lib/audio/track-source";
+import {
+  ALL_GENRES,
+  ALL_LANGUAGES,
+  ALL_OCCASIONS,
+  CROWD_SIZE_LABELS,
+  ENERGY_CURVE_LABELS,
+  GENRE_LABELS,
+  LANGUAGE_LABELS,
+  OCCASION_LABELS,
+} from "@/lib/labels";
 import { useDjStore } from "@/lib/store/dj-store";
-import type { CrowdVibe, EnergyLevel } from "@/lib/types";
+import type { CrowdSize, EnergyCurve } from "@/lib/types";
 
-const LANGUAGES = ["Any", "Instrumental", "English", "Spanish", "Japanese"] as const;
-const GENRES = ["Any", "House", "Techno", "Breaks", "Ambient", "Electro"] as const;
-const MOODS = ["Any", "Warm", "Euphoric", "Driving", "Dark", "Hypnotic", "Chill"] as const;
-const ENERGIES: readonly { value: EnergyLevel | "Any"; label: string; sub: string }[] = [
-  { value: "Any", label: "Any Energy", sub: "Full dynamic arc" },
-  { value: 1, label: "Level 1", sub: "Floating / Sub-ambient" },
-  { value: 2, label: "Level 2", sub: "Deep / Late groove" },
-  { value: 3, label: "Level 3", sub: "Locked / Mid-tempo" },
-  { value: 4, label: "Level 4", sub: "Heavy / Club pressure" },
-  { value: 5, label: "Level 5", sub: "Peak / Maximum drive" },
+const ENERGY_CURVES: readonly {
+  value: EnergyCurve;
+  sub: string;
+}[] = [
+  {
+    value: "warming-up",
+    sub: "Easy openers easing into a steady groove (1 → 3 → 2)",
+  },
+  {
+    value: "building",
+    sub: "Gradual climb from warm hooks to peak pressure (2 → 4 → 5)",
+  },
+  {
+    value: "peak",
+    sub: "Full dance-floor energy right from track one (4 → 5 → 4)",
+  },
+  {
+    value: "cooling-down",
+    sub: "Soft landing for late-night conversations (3 → 2 → 1)",
+  },
 ];
-const CROWDS: readonly { value: CrowdVibe; label: string; sub: string }[] = [
+
+const CROWD_SIZES: readonly {
+  value: CrowdSize;
+  sub: string;
+}[] = [
   {
-    value: "Warm-Up",
-    label: "Warm-Up",
-    sub: "Gradual rise from low energy into steady groove (1 → 3 → 2)",
+    value: "intimate",
+    sub: "Under 15 people — living-room warmth and tighter transitions",
   },
   {
-    value: "Peak-Time",
-    label: "Peak-Time",
-    sub: "Builds tension toward sustained high-energy cuts (2 → 5 → 4)",
+    value: "medium",
+    sub: "15 to 50 people — proper house party flow",
   },
   {
-    value: "Afterhours",
-    label: "Afterhours",
-    sub: "Hypnotic late-night descent with deep rollers (3 → 4 → 1)",
+    value: "packed",
+    sub: "50+ people — high-BPM energy and big-room peaks",
   },
 ];
 
 const STEP_META = [
-  { title: "Choose Language", hint: "Filter vocals or keep it purely instrumental." },
-  { title: "Select Genre", hint: "Pick the rhythmic backbone for your set." },
-  { title: "Dial In Mood", hint: "Narrow the emotional color of the room." },
-  { title: "Target Energy", hint: "Lock a fixed intensity or let the agent arc." },
-  { title: "Read the Crowd", hint: "Choose the energy curve the selector follows." },
+  {
+    title: "Pick every language the room wants.",
+    hint: "Select one, a few, or leave it open for the whole catalog.",
+  },
+  {
+    title: "Which sounds fit the night?",
+    hint: "Mix genres freely — multi-select as many as you want.",
+  },
+  {
+    title: "What's the occasion?",
+    hint: "Helps the selector match the mood of the room.",
+  },
+  {
+    title: "How should the energy move?",
+    hint: "Choose the arc the auto-DJ follows across the set.",
+  },
+  {
+    title: "How big is the crowd?",
+    hint: "Tunes tempo and energy pressure to the room size.",
+  },
 ] as const;
 
 export function SetupWizard() {
@@ -48,11 +84,13 @@ export function SetupWizard() {
   const {
     setup,
     wizardStep,
-    setLanguage,
-    setGenre,
-    setMood,
-    setEnergy,
-    setCrowd,
+    toggleLanguage,
+    clearLanguages,
+    toggleGenre,
+    clearGenres,
+    setOccasion,
+    setEnergyCurve,
+    setCrowdSize,
     setWizardStep,
     resetSession,
   } = useDjStore();
@@ -60,24 +98,18 @@ export function SetupWizard() {
   const allTracks = trackSource.listTracks();
   const currentMeta = STEP_META[wizardStep - 1];
 
-  const countFor = (
-    override: Partial<{
-      language: string;
-      genre: string;
-      mood: string;
-      energy: EnergyLevel | "Any";
-    }>
+  const countMatches = (
+    override: Partial<typeof setup>
   ) => {
     const scope = {
-      language: wizardStep >= 1 ? override.language ?? setup.language : "Any",
-      genre: wizardStep >= 2 ? override.genre ?? setup.genre : "Any",
-      mood: wizardStep >= 3 ? override.mood ?? setup.mood : "Any",
-      energy: wizardStep >= 4 ? override.energy ?? setup.energy : "Any",
+      languages: wizardStep >= 1 ? (override.languages ?? setup.languages) : [],
+      genres: wizardStep >= 2 ? (override.genres ?? setup.genres) : [],
+      occasion: wizardStep >= 3 ? (override.occasion ?? setup.occasion) : "any",
     };
     return filterTracks(allTracks, scope).length;
   };
 
-  const totalMatching = filterTracks(allTracks, setup).length;
+  const poolCount = filterTracks(allTracks, setup).length;
 
   const handleNext = () => {
     if (wizardStep < 5) {
@@ -95,7 +127,7 @@ export function SetupWizard() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-between gap-8 px-5 py-6 sm:px-8 sm:py-10">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between gap-8 px-5 py-6 sm:px-8 sm:py-10">
       <header className="flex items-center justify-between border-b border-border pb-4">
         <Link
           href="/"
@@ -104,6 +136,9 @@ export function SetupWizard() {
           CUE<span className="text-accent">01</span>
         </Link>
         <div className="flex items-center gap-4">
+          <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted tabular-nums">
+            {poolCount} {poolCount === 1 ? "track" : "tracks"} in pool
+          </span>
           <span
             aria-label={`Step ${wizardStep} of 5`}
             className="font-mono text-xs uppercase tracking-[0.18em] text-accent tabular-nums"
@@ -113,7 +148,7 @@ export function SetupWizard() {
         </div>
       </header>
 
-      <div className="space-y-8">
+      <div className="space-y-7">
         <div className="space-y-2">
           <div className="h-1 w-full overflow-hidden rounded-full bg-surface-raised">
             <div
@@ -121,25 +156,30 @@ export function SetupWizard() {
               style={{ width: `${(wizardStep / 5) * 100}%` }}
             />
           </div>
-          <h1 className="pt-4 font-display text-4xl tracking-[0.03em] text-fg sm:text-6xl">
+          <h1 className="pt-4 font-display text-4xl leading-[0.95] tracking-[0.03em] text-fg sm:text-6xl">
             {currentMeta.title}
           </h1>
           <p className="text-sm text-muted sm:text-base">{currentMeta.hint}</p>
         </div>
 
         {wizardStep === 1 && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {LANGUAGES.map((lang) => {
-              const count = countFor({ language: lang });
-              const active = setup.language === lang;
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <OptionCard
+              title="All Languages"
+              count={allTracks.length}
+              active={setup.languages.length === 0}
+              onClick={clearLanguages}
+            />
+            {ALL_LANGUAGES.map((lang) => {
+              const count = filterTracks(allTracks, { languages: [lang] }).length;
+              const active = setup.languages.includes(lang);
               return (
                 <OptionCard
                   key={lang}
-                  title={lang === "Any" ? "Any Language" : lang}
+                  title={LANGUAGE_LABELS[lang]}
                   count={count}
                   active={active}
-                  disabled={count === 0}
-                  onClick={() => setLanguage(lang)}
+                  onClick={() => toggleLanguage(lang)}
                 />
               );
             })}
@@ -147,18 +187,23 @@ export function SetupWizard() {
         )}
 
         {wizardStep === 2 && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {GENRES.map((genre) => {
-              const count = countFor({ genre });
-              const active = setup.genre === genre;
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <OptionCard
+              title="All Genres"
+              count={countMatches({ genres: [] })}
+              active={setup.genres.length === 0}
+              onClick={clearGenres}
+            />
+            {ALL_GENRES.map((genre) => {
+              const count = countMatches({ genres: [genre] });
+              const active = setup.genres.includes(genre);
               return (
                 <OptionCard
                   key={genre}
-                  title={genre === "Any" ? "All Genres" : genre}
+                  title={GENRE_LABELS[genre]}
                   count={count}
                   active={active}
-                  disabled={count === 0}
-                  onClick={() => setGenre(genre)}
+                  onClick={() => toggleGenre(genre)}
                 />
               );
             })}
@@ -166,18 +211,23 @@ export function SetupWizard() {
         )}
 
         {wizardStep === 3 && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {MOODS.map((mood) => {
-              const count = countFor({ mood });
-              const active = setup.mood === mood;
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <OptionCard
+              title="Any Occasion"
+              count={countMatches({ occasion: "any" })}
+              active={setup.occasion === "any"}
+              onClick={() => setOccasion("any")}
+            />
+            {ALL_OCCASIONS.map((occ) => {
+              const count = countMatches({ occasion: occ });
+              const active = setup.occasion === occ;
               return (
                 <OptionCard
-                  key={mood}
-                  title={mood === "Any" ? "Any Mood" : mood}
+                  key={occ}
+                  title={OCCASION_LABELS[occ]}
                   count={count}
                   active={active}
-                  disabled={count === 0}
-                  onClick={() => setMood(mood)}
+                  onClick={() => setOccasion(occ)}
                 />
               );
             })}
@@ -185,19 +235,17 @@ export function SetupWizard() {
         )}
 
         {wizardStep === 4 && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {ENERGIES.map((item) => {
-              const count = countFor({ energy: item.value });
-              const active = setup.energy === item.value;
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {ENERGY_CURVES.map((item) => {
+              const active = setup.energyCurve === item.value;
               return (
                 <OptionCard
-                  key={String(item.value)}
-                  title={item.label}
+                  key={item.value}
+                  title={ENERGY_CURVE_LABELS[item.value]}
                   subtitle={item.sub}
-                  count={count}
+                  count={poolCount > 0 ? poolCount : allTracks.length}
                   active={active}
-                  disabled={count === 0}
-                  onClick={() => setEnergy(item.value)}
+                  onClick={() => setEnergyCurve(item.value)}
                 />
               );
             })}
@@ -206,18 +254,16 @@ export function SetupWizard() {
 
         {wizardStep === 5 && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {CROWDS.map((item) => {
-              const active = setup.crowd === item.value;
+            {CROWD_SIZES.map((item) => {
+              const active = setup.crowdSize === item.value;
               return (
                 <OptionCard
                   key={item.value}
-                  title={item.label}
+                  title={CROWD_SIZE_LABELS[item.value]}
                   subtitle={item.sub}
-                  count={totalMatching > 0 ? totalMatching : allTracks.length}
-                  countLabel={totalMatching > 0 ? "in pool" : "fallback pool"}
+                  count={poolCount > 0 ? poolCount : allTracks.length}
                   active={active}
-                  disabled={false}
-                  onClick={() => setCrowd(item.value)}
+                  onClick={() => setCrowdSize(item.value)}
                 />
               );
             })}
@@ -240,7 +286,7 @@ export function SetupWizard() {
           onClick={handleNext}
           className="cursor-pointer rounded-full bg-accent px-8 py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-[#07080B] transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 sm:text-sm"
         >
-          {wizardStep < 5 ? "Next →" : "Launch Decks →"}
+          {wizardStep < 5 ? "Next →" : "Start Mixing →"}
         </button>
       </footer>
     </div>
@@ -251,9 +297,7 @@ type OptionCardProps = {
   title: string;
   subtitle?: string;
   count: number;
-  countLabel?: string;
   active: boolean;
-  disabled: boolean;
   onClick: () => void;
 };
 
@@ -261,18 +305,18 @@ function OptionCard({
   title,
   subtitle,
   count,
-  countLabel,
   active,
-  disabled,
   onClick,
 }: OptionCardProps) {
+  const comingSoon = count === 0;
+
   return (
     <button
       type="button"
       aria-pressed={active}
-      disabled={disabled}
+      disabled={comingSoon}
       onClick={onClick}
-      className={`flex min-h-[108px] cursor-pointer flex-col justify-between rounded-2xl border p-5 text-left transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`flex min-h-[104px] cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-40 sm:p-5 ${
         active
           ? "border-accent bg-accent-soft shadow-[0_0_24px_rgba(0,240,255,0.16)]"
           : "border-border bg-surface hover:border-fg/35 hover:bg-surface-raised"
@@ -291,8 +335,10 @@ function OptionCard({
         ) : null}
       </div>
 
-      <span className="pt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-muted tabular-nums">
-        {count} {countLabel ?? (count === 1 ? "track" : "tracks")}
+      <span className="pt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-muted tabular-nums">
+        {comingSoon
+          ? "coming soon"
+          : `${count} ${count === 1 ? "track" : "tracks"} ready`}
       </span>
     </button>
   );

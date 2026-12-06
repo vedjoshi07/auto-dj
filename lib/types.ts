@@ -1,13 +1,54 @@
+export type Language =
+  | "hindi"
+  | "punjabi"
+  | "haryanvi"
+  | "bhojpuri"
+  | "marathi"
+  | "gujarati"
+  | "tamil"
+  | "telugu"
+  | "bengali"
+  | "instrumental";
+
+export type Genre =
+  | "bollywood-dance"
+  | "bhangra"
+  | "desi-hip-hop"
+  | "retro"
+  | "sufi"
+  | "garba"
+  | "lofi"
+  | "classical-fusion"
+  | "indie-pop"
+  | "devotional";
+
+export type Occasion =
+  | "house-party"
+  | "sangeet"
+  | "garba-night"
+  | "road-trip"
+  | "college-fest"
+  | "diwali"
+  | "holi"
+  | "chill-evening";
+
 export type EnergyLevel = 1 | 2 | 3 | 4 | 5;
 
-export type CrowdVibe = "Warm-Up" | "Peak-Time" | "Afterhours";
+export type EnergyCurve =
+  | "warming-up"
+  | "building"
+  | "peak"
+  | "cooling-down";
+
+export type CrowdSize = "intimate" | "medium" | "packed";
 
 export type Track = {
   id: string;
   title: string;
   artist: string;
-  language: string;
-  genre: string;
+  language: Language;
+  genre: Genre;
+  occasion: Occasion[];
   mood: string[];
   energy: EnergyLevel;
   bpm: number;
@@ -21,11 +62,11 @@ export type Track = {
 };
 
 export type SetupSelection = {
-  language: string;
-  genre: string;
-  mood: string;
-  energy: EnergyLevel | "Any";
-  crowd: CrowdVibe;
+  languages: Language[];
+  genres: Genre[];
+  occasion: Occasion | "any";
+  energyCurve: EnergyCurve;
+  crowdSize: CrowdSize;
 };
 
 export type DeckId = "A" | "B";

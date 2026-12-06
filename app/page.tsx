@@ -18,7 +18,7 @@ export default function HomePage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center py-12">
         <div className="max-w-3xl space-y-6">
           <p className="font-mono text-xs uppercase tracking-[0.22em] text-accent">
-            Dual-Deck Autonomous Mixer
+            Dual-Deck Auto-DJ · Built for the Room
           </p>
 
           <h1 className="font-display text-[clamp(4.5rem,16vw,10.5rem)] leading-[0.88] tracking-[0.02em] text-fg">
@@ -26,13 +26,13 @@ export default function HomePage() {
           </h1>
 
           <p className="text-xl font-medium tracking-tight text-fg sm:text-2xl">
-            Pick a vibe. Let the decks run.
+            Pick the room&apos;s vibe. Let the decks mix nonstop.
           </p>
 
           <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            Choose your language, genre, mood, and energy curve. Two Web Audio
-            decks lock in, crossfading cleanly across IN/OUT cue points while an
-            on-deck selector narrates every transition.
+            Choose the languages, genres, and occasion — from house parties and
+            highway road trips to sangeet and garba nights. Two Web Audio decks
+            crossfade across IN/OUT cues while CUE01 narrates every move.
           </p>
 
           <div className="pt-2">

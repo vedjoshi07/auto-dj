@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  CROWD_SIZE_LABELS,
+  ENERGY_CURVE_LABELS,
+  GENRE_LABELS,
+  OCCASION_LABELS,
+} from "@/lib/labels";
 import { useDjStore } from "@/lib/store/dj-store";
 
 export default function SummaryPage() {
@@ -22,6 +28,15 @@ export default function SummaryPage() {
 
   const played = history.filter((h) => h.status === "played");
   const skipped = history.filter((h) => h.status === "skipped");
+
+  const vibeSummary = [
+    setup.genres.length > 0
+      ? setup.genres.map((g) => GENRE_LABELS[g]).join(", ")
+      : "All Genres",
+    setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : "Any Occasion",
+    ENERGY_CURVE_LABELS[setup.energyCurve],
+    CROWD_SIZE_LABELS[setup.crowdSize],
+  ].join(" · ");
 
   const handleSaveYes = () => {
     saveCurrentSet(setName);
@@ -53,14 +68,12 @@ export default function SummaryPage() {
       <main className="space-y-8">
         <div className="space-y-2">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-            Session Complete
+            Night Wrapped
           </p>
           <h1 className="font-display text-5xl tracking-[0.03em] text-fg sm:text-7xl">
             Set Summary
           </h1>
-          <p className="text-sm text-muted sm:text-base">
-            {setup.genre !== "Any" ? setup.genre : "Open Format"} · {setup.crowd}
-          </p>
+          <p className="text-sm text-muted sm:text-base">{vibeSummary}</p>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -94,7 +107,8 @@ export default function SummaryPage() {
                     {entry.track.title}
                   </p>
                   <p className="truncate text-xs text-muted">
-                    {entry.track.artist} · {entry.track.bpm} BPM
+                    {entry.track.artist} · {entry.track.bpm} BPM ·{" "}
+                    {entry.track.license}
                   </p>
                 </div>
                 <span
@@ -129,7 +143,7 @@ export default function SummaryPage() {
                   type="text"
                   value={setName}
                   onChange={(e) => setSetName(e.target.value)}
-                  placeholder="Optional set name (e.g. Late Warehouse Run)"
+                  placeholder="Give it a name (e.g. Diwali Terrace Mix)"
                   aria-label="Set name"
                   className="flex-1 rounded-full border border-border bg-[#07080B] px-4 py-2.5 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
                 />
@@ -154,7 +168,7 @@ export default function SummaryPage() {
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">
-                Saved to My Sets in localStorage.
+                Saved to My Sets in your browser.
               </p>
               <div className="flex gap-3">
                 <Link
