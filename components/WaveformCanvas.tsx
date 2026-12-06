@@ -66,33 +66,33 @@ export function WaveformCanvas({
         const isPlayed = ratio <= posRatio;
 
         if (dimmed) {
-          ctx.fillStyle = "rgba(142, 149, 165, 0.28)";
+          ctx.fillStyle = "rgba(185, 162, 143, 0.28)";
         } else if (isPlayed) {
-          ctx.fillStyle = "#00F0FF";
+          ctx.fillStyle = "#FFB300";
         } else if (isOutOfCue) {
-          ctx.fillStyle = "rgba(142, 149, 165, 0.22)";
+          ctx.fillStyle = "rgba(185, 162, 143, 0.20)";
         } else {
-          ctx.fillStyle = "rgba(243, 245, 248, 0.36)";
+          ctx.fillStyle = "rgba(255, 244, 230, 0.36)";
         }
 
         ctx.fillRect(x, y, barWidth, barH);
       }
 
-      // IN cue marker
+      // IN cue marker (marigold)
       const inX = Math.round(inRatio * width) + 0.5;
-      ctx.strokeStyle = "#00F0FF";
+      ctx.strokeStyle = "#FFB300";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(inX, 0);
       ctx.lineTo(inX, height);
       ctx.stroke();
 
-      // OUT cue marker (dashed when Play Full ignores it)
+      // OUT cue marker (rani pink, dashed when Play Full ignores it)
       const outX = Math.round(outRatio * width) - 0.5;
       ctx.save();
       ctx.strokeStyle = ignoreOutPoint
-        ? "rgba(142, 149, 165, 0.45)"
-        : "rgba(255, 184, 0, 0.9)";
+        ? "rgba(185, 162, 143, 0.45)"
+        : "#FF2E88";
       ctx.lineWidth = 1.5;
       if (ignoreOutPoint) ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -104,7 +104,7 @@ export function WaveformCanvas({
       // Playhead
       if (!dimmed) {
         const playX = Math.round(posRatio * width) + 0.5;
-        ctx.strokeStyle = "#FFFFFF";
+        ctx.strokeStyle = "#FFF4E6";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(playX, 0);
@@ -125,7 +125,7 @@ export function WaveformCanvas({
       <canvas
         ref={canvasRef}
         aria-label={`Waveform with IN at ${formatTime(inPoint)} and OUT at ${formatTime(outPoint)}`}
-        className={`w-full rounded-xl border border-border bg-[#07080B]/80 ${
+        className={`w-full rounded-xl border border-border bg-[#14080C]/80 ${
           dimmed ? "h-14" : "h-24 sm:h-28"
         }`}
       />
@@ -134,7 +134,11 @@ export function WaveformCanvas({
         <span>
           {formatTime(position)} / {formatTime(duration)}
         </span>
-        <span className={ignoreOutPoint ? "line-through opacity-50" : "text-amber-300"}>
+        <span
+          className={
+            ignoreOutPoint ? "line-through opacity-50" : "text-secondary-text"
+          }
+        >
           OUT {formatTime(outPoint)}
         </span>
       </div>

@@ -2,8 +2,7 @@ import { formatTime } from "../audio/engine.ts";
 import { filterTracks, trackSource } from "../audio/track-source.ts";
 import { GENRE_LABELS } from "../labels.ts";
 import type {
-  CrowdSize,
-  EnergyCurve,
+  CrowdMode,
   PlayHistoryEntry,
   SetupSelection,
   Track,
@@ -14,53 +13,48 @@ export type AgentSelection = {
   reason: string;
 };
 
-const ENERGY_CURVES: Record<EnergyCurve, readonly number[]> = {
-  "warming-up": [1, 2, 2, 3, 3, 2, 2, 1],
-  building: [2, 2, 3, 3, 4, 4, 5, 4],
-  peak: [4, 5, 5, 4, 5, 5, 4, 4],
-  "cooling-down": [3, 3, 2, 2, 1, 1, 2, 1],
+const ENERGY_CURVES: Record<CrowdMode, readonly number[]> = {
+  "warm-up": [1, 2, 2, 3, 3, 2, 2, 1],
+  peak: [3, 4, 5, 5, 4, 5, 4, 4],
+  "cool-down": [3, 3, 2, 2, 1, 1, 2, 1],
 };
 
-export function getTargetEnergy(
-  curve: EnergyCurve,
-  crowdSize: CrowdSize,
-  stepIndex: number
-): number {
-  const base = ENERGY_CURVES[curve][stepIndex % ENERGY_CURVES[curve].length];
-  if (crowdSize === "packed") return Math.min(5, base + 1);
-  if (crowdSize === "intimate") return Math.max(1, base - 1);
-  return base;
+export function getTargetEnergy(crowd: CrowdMode, stepIndex: number): number {
+  const curve = ENERGY_CURVES[crowd];
+  return curve[stepIndex % curve.length];
 }
 
-function buildReason(params: {
+function buildHinglishReason(params: {
   next: Track;
   prev: Track | undefined;
+  crowd: CrowdMode;
   widened: boolean;
 }): string {
-  const { next, prev, widened } = params;
+  const { next, prev, crowd, widened } = params;
   const genreName = GENRE_LABELS[next.genre];
 
   if (!prev) {
-    return `Opening the room with ${genreName} at ${next.bpm} BPM.`;
+    return `Mehfil shuru — ${genreName} at ${next.bpm} BPM.`;
   }
 
   const cutAt = formatTime(prev.outPoint);
+
   if (next.genre === "garba" || next.genre === "bhangra") {
-    return `Cutting at ${cutAt} — pushing the ${genreName.toLowerCase()} tempo to ${next.bpm} BPM.`;
+    return `Dhol garam hai, ${cutAt} pe cut — ${next.bpm} BPM pe full energy.`;
   }
   if (next.energy > prev.energy) {
-    return `Cutting at ${cutAt} — lifting the vibe with ${next.bpm} BPM ${genreName}.`;
+    return `Crowd garam hai, ${cutAt} pe tempo badha raha hoon (${next.bpm} BPM).`;
   }
-  if (next.energy < prev.energy) {
-    return `Cutting at ${cutAt} — bringing the room down smoothly.`;
+  if (next.energy < prev.energy || crowd === "cool-down") {
+    return `Thoda cool down at ${cutAt}, aaram se (${next.bpm} BPM).`;
   }
   if (widened) {
-    return `Blending at ${cutAt} — opening the crate to keep the flow alive.`;
+    return `${cutAt} pe vibe fresh rakhne ke liye ${next.bpm} BPM mix in kiya.`;
   }
-  return `Mixing in at ${cutAt} — locking ${next.bpm} BPM on the floor.`;
+  return `Hook aa raha hai (${cutAt}), next ${next.bpm} BPM track cue kiya.`;
 }
 
-/** Rule-based track selector matching Indian languages, genres, energy curves, and Garba/Bhangra tempo bias. */
+/** Rule-based selector matching occasion, multi-select languages/genres, mood, and crowd energy curves. */
 export function selectNext(
   setup: SetupSelection,
   history: readonly PlayHistoryEntry[],
@@ -74,19 +68,20 @@ export function selectNext(
   const playedIds = new Set(history.map((h) => h.track.id));
   const lastTrack =
     history.length > 0 ? history[history.length - 1].track : undefined;
-  const targetEnergy = getTargetEnergy(
-    setup.energyCurve,
-    setup.crowdSize,
-    history.length
-  );
+  const targetEnergy = getTargetEnergy(setup.crowd, history.length);
 
-  // Progressive pool: strict -> drop occasion -> drop genres -> full catalog
+  // Progressive fallback: strict -> drop mood -> drop occasion -> drop genres -> full catalog
   const strict = filterTracks(catalog, setup);
+  const relaxedMood = filterTracks(catalog, {
+    occasion: setup.occasion,
+    languages: setup.languages,
+    genres: setup.genres,
+  });
   const relaxedOccasion = filterTracks(catalog, {
     languages: setup.languages,
     genres: setup.genres,
   });
-  const relaxedGenre = filterTracks(catalog, {
+  const relaxedGenres = filterTracks(catalog, {
     languages: setup.languages,
   });
 
@@ -95,12 +90,15 @@ export function selectNext(
 
   if (pool.length === 0) {
     widened = true;
+    pool = relaxedMood.filter((t) => !playedIds.has(t.id) && !excluded.has(t.id));
+  }
+  if (pool.length === 0) {
     pool = relaxedOccasion.filter(
       (t) => !playedIds.has(t.id) && !excluded.has(t.id)
     );
   }
   if (pool.length === 0) {
-    pool = relaxedGenre.filter(
+    pool = relaxedGenres.filter(
       (t) => !playedIds.has(t.id) && !excluded.has(t.id)
     );
   }
@@ -127,25 +125,22 @@ export function selectNext(
   for (const candidate of candidates) {
     let score = 0;
 
-    // Score closeness to target energy curve
+    // Score closeness to target crowd energy curve
     const energyDiff = Math.abs(candidate.energy - targetEnergy);
     score += (5 - energyDiff) * 10;
 
-    // Prefer higher BPM for Garba and Bhangra sets
+    // For Garba and Bhangra, strongly prefer higher BPM
     if (candidate.genre === "garba" || candidate.genre === "bhangra") {
-      score += Math.max(0, (candidate.bpm - 115) * 0.65);
+      score += (candidate.bpm - 95) * 0.65;
     }
 
-    // Reward smooth BPM transition when not shifting into fast folk/bhangra
+    // Reward smooth BPM transition when not switching into high-BPM folk rhythms
     if (lastTrack) {
       const bpmDiff = Math.abs(candidate.bpm - lastTrack.bpm);
-      score += Math.max(0, 10 - bpmDiff * 0.5);
+      score += Math.max(0, 10 - bpmDiff * 0.45);
     }
 
-    if (
-      setup.occasion !== "any" &&
-      candidate.occasion.includes(setup.occasion)
-    ) {
+    if (setup.mood !== "any" && candidate.mood.includes(setup.mood)) {
       score += 6;
     }
 
@@ -157,9 +152,10 @@ export function selectNext(
 
   return {
     track: best,
-    reason: buildReason({
+    reason: buildHinglishReason({
       next: best,
       prev: lastTrack,
+      crowd: setup.crowd,
       widened,
     }),
   };

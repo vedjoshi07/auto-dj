@@ -1,36 +1,22 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mehfil
 
-## Getting Started
+**Pick the vibe. Let the party run.**
 
-First, run the development server:
+Mehfil is a dual-deck, rule-based auto-DJ web app built with Next.js (App Router), TypeScript, Tailwind CSS, Zustand, and the Web Audio API. Pick an occasion, languages, styles, mood, and crowd energy arc — two synchronized decks crossfade across IN/OUT cues while Mehfil narrates every move.
 
+## Features
+- **5-Step Hinglish Setup Wizard**: Occasion → Language (multi-select) → Genre (multi-select) → Mood → Crowd energy curve, with live track counts per card.
+- **Dual-Deck Web Audio Engine**: Separate `GainNode` per deck, `linearRampToValueAtTime` crossfading, IN/OUT cue triggers, `Skip`, `Play Full`, and `Pause/Resume`.
+- **Rule-Based DJ Agent**: Follows crowd energy curves (`warming-up`, `peak`, `cool-down`), avoids repeats and back-to-back same artist, prefers higher BPM for Garba & Bhangra, and narrates in friendly Hinglish.
+- **Canvas Waveform & Shortcuts**: Precomputed peak bars with IN/OUT cue lines and moving playhead; `Space` to pause/resume and `→` to skip.
+- **Session Summary & My Sets**: Tracks played vs skipped and saves sets to `localStorage`.
+
+## Audio Catalog & Placeholder Workflow
+The initial 30 tracks in `data/tracks.json` and `public/audio/` are self-owned synthesized placeholder stems (`placeholder: true`, `license: "CC0 / self-owned"`), accessed through the `TrackSource` interface in `lib/audio/track-source.ts`. Replace them with your own licensed tracks via `data/tracks.json` or a custom `TrackSource` implementation.
+
+## Scripts
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build
+node scripts/verify-core.ts
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

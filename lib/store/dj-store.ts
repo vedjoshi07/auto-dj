@@ -1,12 +1,13 @@
 "use client";
 
 import { create } from "zustand";
+import { BRAND } from "@/lib/brand";
 import { GENRE_LABELS, OCCASION_LABELS } from "@/lib/labels";
 import type {
-  CrowdSize,
-  EnergyCurve,
+  CrowdMode,
   Genre,
   Language,
+  Mood,
   Occasion,
   PlayHistoryEntry,
   SavedSet,
@@ -14,20 +15,18 @@ import type {
   Track,
 } from "@/lib/types";
 
-const SAVED_SETS_KEY = "cue01.saved-sets.v2";
-
 const DEFAULT_SETUP: SetupSelection = {
+  occasion: "any",
   languages: [],
   genres: [],
-  occasion: "any",
-  energyCurve: "building",
-  crowdSize: "medium",
+  mood: "any",
+  crowd: "peak",
 };
 
 function readSavedSets(): SavedSet[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(SAVED_SETS_KEY);
+    const raw = window.localStorage.getItem(BRAND.storageKey);
     return raw ? (JSON.parse(raw) as SavedSet[]) : [];
   } catch {
     return [];
@@ -37,7 +36,7 @@ function readSavedSets(): SavedSet[] {
 function writeSavedSets(sets: SavedSet[]): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(SAVED_SETS_KEY, JSON.stringify(sets));
+    window.localStorage.setItem(BRAND.storageKey, JSON.stringify(sets));
   } catch {
     // Ignore storage quota errors
   }
@@ -54,13 +53,13 @@ type DjStore = {
   wizardStep: number;
   history: PlayHistoryEntry[];
   savedSets: SavedSet[];
+  setOccasion: (occasion: Occasion | "any") => void;
   toggleLanguage: (language: Language) => void;
   clearLanguages: () => void;
   toggleGenre: (genre: Genre) => void;
   clearGenres: () => void;
-  setOccasion: (occasion: Occasion | "any") => void;
-  setEnergyCurve: (energyCurve: EnergyCurve) => void;
-  setCrowdSize: (crowdSize: CrowdSize) => void;
+  setMood: (mood: Mood | "any") => void;
+  setCrowd: (crowd: CrowdMode) => void;
   setWizardStep: (step: number) => void;
   resetSetup: () => void;
   recordTrackOutcome: (track: Track, status: "played" | "skipped") => void;
@@ -77,26 +76,22 @@ export const useDjStore = create<DjStore>((set, get) => ({
   history: [],
   savedSets: [],
 
+  setOccasion: (occasion) =>
+    set((s) => ({ setup: { ...s.setup, occasion } })),
   toggleLanguage: (language) =>
     set((s) => ({
       setup: { ...s.setup, languages: toggleItem(s.setup.languages, language) },
     })),
   clearLanguages: () =>
     set((s) => ({ setup: { ...s.setup, languages: [] } })),
-
   toggleGenre: (genre) =>
     set((s) => ({
       setup: { ...s.setup, genres: toggleItem(s.setup.genres, genre) },
     })),
   clearGenres: () =>
     set((s) => ({ setup: { ...s.setup, genres: [] } })),
-
-  setOccasion: (occasion) =>
-    set((s) => ({ setup: { ...s.setup, occasion } })),
-  setEnergyCurve: (energyCurve) =>
-    set((s) => ({ setup: { ...s.setup, energyCurve } })),
-  setCrowdSize: (crowdSize) =>
-    set((s) => ({ setup: { ...s.setup, crowdSize } })),
+  setMood: (mood) => set((s) => ({ setup: { ...s.setup, mood } })),
+  setCrowd: (crowd) => set((s) => ({ setup: { ...s.setup, crowd } })),
 
   setWizardStep: (wizardStep) => set({ wizardStep }),
   resetSetup: () => set({ setup: DEFAULT_SETUP, wizardStep: 1 }),
@@ -115,12 +110,12 @@ export const useDjStore = create<DjStore>((set, get) => ({
     const played = history.filter((h) => h.status === "played");
     const skipped = history.filter((h) => h.status === "skipped");
 
+    const occasionLabel =
+      setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : "All-Night";
     const genreLabel =
       setup.genres.length > 0
         ? setup.genres.map((g) => GENRE_LABELS[g]).slice(0, 2).join(" + ")
-        : "All Genres";
-    const occasionLabel =
-      setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : "Any Vibe";
+        : "Desi Mix";
 
     const newSet: SavedSet = {
       id: `set-${Date.now()}`,

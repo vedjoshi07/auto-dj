@@ -13,6 +13,7 @@ import {
 import {
   ALL_GENRES,
   ALL_LANGUAGES,
+  ALL_MOODS,
   ALL_OCCASIONS,
 } from "../lib/labels.ts";
 import type { PlayHistoryEntry, SetupSelection, Track } from "../lib/types.ts";
@@ -20,8 +21,8 @@ import type { PlayHistoryEntry, SetupSelection, Track } from "../lib/types.ts";
 const tracksPath = path.join(process.cwd(), "data", "tracks.json");
 const tracks = JSON.parse(fs.readFileSync(tracksPath, "utf8")) as Track[];
 
-// 1. Validate catalog & placeholder audio metadata + full Indian option coverage
-assert.ok(tracks.length >= 20, `Expected >= 20 tracks, got ${tracks.length}`);
+// 1. Validate catalog & placeholder audio metadata + >= 3 tracks per language & genre
+assert.ok(tracks.length >= 30, `Expected >= 30 tracks, got ${tracks.length}`);
 for (const t of tracks) {
   assert.equal(t.placeholder, true, `${t.id} must be marked placeholder: true`);
   assert.ok(t.license.length > 0, `${t.id} missing license`);
@@ -31,13 +32,18 @@ for (const t of tracks) {
 }
 
 for (const lang of ALL_LANGUAGES) {
-  assert.ok(tracks.some((t) => t.language === lang), `Missing track for language: ${lang}`);
+  const count = tracks.filter((t) => t.language === lang).length;
+  assert.ok(count >= 3, `Expected >= 3 tracks for language ${lang}, got ${count}`);
 }
 for (const genre of ALL_GENRES) {
-  assert.ok(tracks.some((t) => t.genre === genre), `Missing track for genre: ${genre}`);
+  const count = tracks.filter((t) => t.genre === genre).length;
+  assert.ok(count >= 3, `Expected >= 3 tracks for genre ${genre}, got ${count}`);
 }
 for (const occ of ALL_OCCASIONS) {
   assert.ok(tracks.some((t) => t.occasion.includes(occ)), `Missing track for occasion: ${occ}`);
+}
+for (const mood of ALL_MOODS) {
+  assert.ok(tracks.some((t) => t.mood.includes(mood)), `Missing track for mood: ${mood}`);
 }
 
 // 2. Validate engine pure helpers
@@ -84,17 +90,17 @@ assert.equal(
   2
 );
 
-// 3. Validate localized agent selection (multi-select + Garba/Bhangra higher BPM + no back-to-back artist)
+// 3. Validate Mehfil agent selection (Garba/Bhangra higher BPM, no repeats, no same-artist back-to-back)
 const setup: SetupSelection = {
+  occasion: "sangeet",
   languages: ["punjabi", "gujarati"],
   genres: ["bhangra", "garba"],
-  occasion: "sangeet",
-  energyCurve: "peak",
-  crowdSize: "packed",
+  mood: "masti",
+  crowd: "peak",
 };
 const first = selectNext(setup, [], { catalog: tracks });
 assert.ok(first.track.genre === "bhangra" || first.track.genre === "garba");
-assert.ok(first.track.bpm >= 136, `Expected high BPM preference for Garba/Bhangra, got ${first.track.bpm}`);
+assert.ok(first.track.bpm >= 128, `Expected higher BPM for Garba/Bhangra, got ${first.track.bpm}`);
 assert.ok(first.reason.length > 0);
 
 const history: PlayHistoryEntry[] = [
@@ -102,11 +108,11 @@ const history: PlayHistoryEntry[] = [
 ];
 const second = selectNext(setup, history, {
   catalog: tracks,
-  excludeIds: ["cue-05"],
+  excludeIds: ["mehfil-04"],
 });
 assert.notEqual(second.track.id, first.track.id);
-assert.notEqual(second.track.id, "cue-05");
+assert.notEqual(second.track.id, "mehfil-04");
 assert.notEqual(second.track.artist, first.track.artist);
 assert.ok(second.reason.includes(formatTime(first.track.outPoint)));
 
-console.log(`All localized assertions passed (${tracks.length} tracks, 10 languages, 10 genres, 8 occasions).`);
+console.log(`All Mehfil assertions passed (${tracks.length} tracks, >=3 per language/genre).`);

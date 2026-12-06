@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BRAND } from "@/lib/brand";
 import {
-  CROWD_SIZE_LABELS,
-  ENERGY_CURVE_LABELS,
+  CROWD_LABELS,
   GENRE_LABELS,
+  MOOD_LABELS,
   OCCASION_LABELS,
 } from "@/lib/labels";
 import { useDjStore } from "@/lib/store/dj-store";
@@ -30,12 +31,12 @@ export default function SummaryPage() {
   const skipped = history.filter((h) => h.status === "skipped");
 
   const vibeSummary = [
+    setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : "All scenes",
     setup.genres.length > 0
       ? setup.genres.map((g) => GENRE_LABELS[g]).join(", ")
-      : "All Genres",
-    setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : "Any Occasion",
-    ENERGY_CURVE_LABELS[setup.energyCurve],
-    CROWD_SIZE_LABELS[setup.crowdSize],
+      : "All styles",
+    setup.mood !== "any" ? MOOD_LABELS[setup.mood] : "Any mood",
+    CROWD_LABELS[setup.crowd],
   ].join(" · ");
 
   const handleSaveYes = () => {
@@ -53,9 +54,9 @@ export default function SummaryPage() {
       <header className="flex items-center justify-between border-b border-border pb-4">
         <Link
           href="/"
-          className="font-display text-2xl tracking-[0.08em] text-fg hover:text-accent"
+          className="font-display text-2xl font-extrabold tracking-[0.06em] text-fg hover:text-accent"
         >
-          CUE<span className="text-accent">01</span>
+          {BRAND.wordmark}
         </Link>
         <Link
           href="/sets"
@@ -67,11 +68,11 @@ export default function SummaryPage() {
 
       <main className="space-y-8">
         <div className="space-y-2">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-            Night Wrapped
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-secondary-text">
+            That was the set
           </p>
-          <h1 className="font-display text-5xl tracking-[0.03em] text-fg sm:text-7xl">
-            Set Summary
+          <h1 className="font-display text-5xl font-extrabold tracking-tight text-fg sm:text-7xl">
+            Party ka set
           </h1>
           <p className="text-sm text-muted sm:text-base">{vibeSummary}</p>
         </div>
@@ -81,7 +82,7 @@ export default function SummaryPage() {
             <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
               Played
             </span>
-            <p className="mt-2 font-display text-5xl text-accent tabular-nums">
+            <p className="mt-2 font-display text-5xl font-extrabold text-accent tabular-nums">
               {played.length}
             </p>
           </div>
@@ -89,7 +90,7 @@ export default function SummaryPage() {
             <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
               Skipped
             </span>
-            <p className="mt-2 font-display text-5xl text-fg tabular-nums">
+            <p className="mt-2 font-display text-5xl font-extrabold text-fg tabular-nums">
               {skipped.length}
             </p>
           </div>
@@ -125,7 +126,7 @@ export default function SummaryPage() {
           </ul>
         ) : (
           <p className="rounded-2xl border border-border bg-surface p-6 text-sm text-muted">
-            No tracks were logged in this session.
+            Abhi tak koi track log nahi hua.
           </p>
         )}
 
@@ -135,7 +136,7 @@ export default function SummaryPage() {
         >
           {!saved ? (
             <>
-              <h2 className="font-display text-3xl tracking-[0.04em] text-fg">
+              <h2 className="font-display text-3xl font-bold tracking-tight text-fg">
                 Save this set?
               </h2>
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -143,17 +144,17 @@ export default function SummaryPage() {
                   type="text"
                   value={setName}
                   onChange={(e) => setSetName(e.target.value)}
-                  placeholder="Give it a name (e.g. Diwali Terrace Mix)"
+                  placeholder="Naam do (e.g. Diwali Terrace Jam)"
                   aria-label="Set name"
-                  className="flex-1 rounded-full border border-border bg-[#07080B] px-4 py-2.5 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
+                  className="flex-1 rounded-full border border-border bg-[#14080C] px-4 py-2.5 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
                 />
                 <div className="flex gap-2.5">
                   <button
                     type="button"
                     onClick={handleSaveYes}
-                    className="cursor-pointer rounded-full bg-accent px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#07080B]"
+                    className="cursor-pointer rounded-full bg-accent px-6 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#14080C]"
                   >
-                    Yes, Save
+                    Yes
                   </button>
                   <button
                     type="button"
@@ -168,12 +169,12 @@ export default function SummaryPage() {
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent">
-                Saved to My Sets in your browser.
+                Set saved in My Sets.
               </p>
               <div className="flex gap-3">
                 <Link
                   href="/sets"
-                  className="rounded-full bg-accent px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#07080B]"
+                  className="rounded-full bg-accent px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#14080C]"
                 >
                   Open My Sets →
                 </Link>
@@ -181,7 +182,7 @@ export default function SummaryPage() {
                   href="/setup"
                   className="rounded-full border border-border px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-fg hover:border-accent"
                 >
-                  New Set
+                  New Party
                 </Link>
               </div>
             </div>
@@ -190,7 +191,7 @@ export default function SummaryPage() {
       </main>
 
       <footer className="border-t border-border pt-4 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-        CUE01 // Session Log
+        {`${BRAND.wordmark} // Party Log`}
       </footer>
     </div>
   );

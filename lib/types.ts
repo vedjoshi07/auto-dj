@@ -32,15 +32,17 @@ export type Occasion =
   | "holi"
   | "chill-evening";
 
+export type Mood =
+  | "masti"
+  | "romantic"
+  | "josh"
+  | "nostalgic"
+  | "chill"
+  | "emotional";
+
 export type EnergyLevel = 1 | 2 | 3 | 4 | 5;
 
-export type EnergyCurve =
-  | "warming-up"
-  | "building"
-  | "peak"
-  | "cooling-down";
-
-export type CrowdSize = "intimate" | "medium" | "packed";
+export type CrowdMode = "warm-up" | "peak" | "cool-down";
 
 export type Track = {
   id: string;
@@ -49,7 +51,7 @@ export type Track = {
   language: Language;
   genre: Genre;
   occasion: Occasion[];
-  mood: string[];
+  mood: Mood[];
   energy: EnergyLevel;
   bpm: number;
   src: string;
@@ -62,11 +64,11 @@ export type Track = {
 };
 
 export type SetupSelection = {
+  occasion: Occasion | "any";
   languages: Language[];
   genres: Genre[];
-  occasion: Occasion | "any";
-  energyCurve: EnergyCurve;
-  crowdSize: CrowdSize;
+  mood: Mood | "any";
+  crowd: CrowdMode;
 };
 
 export type DeckId = "A" | "B";

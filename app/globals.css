@@ -2,15 +2,18 @@
 
 :root {
   color-scheme: dark;
-  --bg: #07080B;
-  --surface: #101218;
-  --surface-raised: #171A23;
-  --fg: #F3F5F8;
-  --muted: #8E95A5;
-  --accent: #00F0FF;
-  --accent-soft: rgba(0, 240, 255, 0.12);
-  --accent-border: rgba(0, 240, 255, 0.45);
-  --border: rgba(243, 245, 248, 0.12);
+  --bg: #14080C;
+  --surface: #1E0F14;
+  --surface-raised: #2A151C;
+  --fg: #FFF4E6;
+  --muted: #B9A28F;
+  --accent: #FFB300;
+  --accent-soft: rgba(255, 179, 0, 0.14);
+  --accent-border: rgba(255, 179, 0, 0.45);
+  --secondary: #FF2E88;
+  --secondary-text: #FF6BA9;
+  --secondary-soft: rgba(255, 46, 136, 0.14);
+  --border: rgba(255, 244, 230, 0.14);
 }
 
 @theme inline {
@@ -22,9 +25,13 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-accent-border: var(--accent-border);
+  --color-secondary: var(--secondary);
+  --color-secondary-text: var(--secondary-text);
+  --color-secondary-soft: var(--secondary-soft);
   --color-border: var(--border);
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
+  --font-devanagari: var(--font-devanagari);
 }
 
 body {
@@ -33,8 +40,33 @@ body {
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
 }
 
+.font-devanagari {
+  font-family: var(--font-devanagari), var(--font-sans), sans-serif;
+}
+
 a:focus-visible,
-button:focus-visible {
+button:focus-visible,
+input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+@keyframes mehfil-glow-drift {
+  0%,
+  100% {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 3%, 0) scale(1.06);
+  }
+}
+
+.mehfil-glow {
+  animation: mehfil-glow-drift 20s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mehfil-glow {
+    animation: none;
+  }
 }

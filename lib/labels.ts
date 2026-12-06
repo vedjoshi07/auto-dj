@@ -1,10 +1,21 @@
 import type {
-  CrowdSize,
-  EnergyCurve,
+  CrowdMode,
   Genre,
   Language,
+  Mood,
   Occasion,
 } from "./types.ts";
+
+export const ALL_OCCASIONS: readonly Occasion[] = [
+  "house-party",
+  "sangeet",
+  "garba-night",
+  "road-trip",
+  "college-fest",
+  "diwali",
+  "holi",
+  "chill-evening",
+];
 
 export const ALL_LANGUAGES: readonly Language[] = [
   "hindi",
@@ -32,16 +43,25 @@ export const ALL_GENRES: readonly Genre[] = [
   "devotional",
 ];
 
-export const ALL_OCCASIONS: readonly Occasion[] = [
-  "house-party",
-  "sangeet",
-  "garba-night",
-  "road-trip",
-  "college-fest",
-  "diwali",
-  "holi",
-  "chill-evening",
+export const ALL_MOODS: readonly Mood[] = [
+  "masti",
+  "romantic",
+  "josh",
+  "nostalgic",
+  "chill",
+  "emotional",
 ];
+
+export const OCCASION_LABELS: Record<Occasion, string> = {
+  "house-party": "House party",
+  sangeet: "Sangeet / Shaadi",
+  "garba-night": "Garba night",
+  "road-trip": "Road trip",
+  "college-fest": "College fest",
+  diwali: "Diwali party",
+  holi: "Holi",
+  "chill-evening": "Chill evening",
+};
 
 export const LANGUAGE_LABELS: Record<Language, string> = {
   hindi: "Hindi",
@@ -57,38 +77,29 @@ export const LANGUAGE_LABELS: Record<Language, string> = {
 };
 
 export const GENRE_LABELS: Record<Genre, string> = {
-  "bollywood-dance": "Bollywood Dance",
+  "bollywood-dance": "Bollywood dance",
   bhangra: "Bhangra",
-  "desi-hip-hop": "Desi Hip-Hop",
-  retro: "Retro",
+  "desi-hip-hop": "Desi hip-hop",
+  retro: "Retro filmi",
   sufi: "Sufi",
   garba: "Garba",
-  lofi: "Lo-Fi",
-  "classical-fusion": "Classical Fusion",
-  "indie-pop": "Indie Pop",
+  lofi: "Lo-fi chill",
+  "classical-fusion": "Classical fusion",
+  "indie-pop": "Indie pop",
   devotional: "Devotional",
 };
 
-export const OCCASION_LABELS: Record<Occasion, string> = {
-  "house-party": "House Party",
-  sangeet: "Sangeet",
-  "garba-night": "Garba Night",
-  "road-trip": "Road Trip",
-  "college-fest": "College Fest",
-  diwali: "Diwali",
-  holi: "Holi",
-  "chill-evening": "Chill Evening",
+export const MOOD_LABELS: Record<Mood, string> = {
+  masti: "Masti",
+  romantic: "Romantic",
+  josh: "Josh",
+  nostalgic: "Nostalgic",
+  chill: "Chill",
+  emotional: "Emotional",
 };
 
-export const ENERGY_CURVE_LABELS: Record<EnergyCurve, string> = {
-  "warming-up": "Warming Up",
-  building: "Building",
-  peak: "Peak",
-  "cooling-down": "Cooling Down",
-};
-
-export const CROWD_SIZE_LABELS: Record<CrowdSize, string> = {
-  intimate: "Intimate",
-  medium: "Medium",
-  packed: "Packed",
+export const CROWD_LABELS: Record<CrowdMode, string> = {
+  "warm-up": "Warm-up (dheere dheere)",
+  peak: "Peak (full josh)",
+  "cool-down": "Cool-down (aaram se)",
 };

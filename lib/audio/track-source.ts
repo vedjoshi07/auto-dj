@@ -32,12 +32,19 @@ export const trackSource: TrackSource = new LocalTrackSource(
   rawTracks as Track[]
 );
 
-/** Pure multi-select filter helper shared by the setup wizard and DJ selection agent. */
+/** Pure filter helper shared by the 5-step wizard and Mehfil selection agent. */
 export function filterTracks(
   tracks: readonly Track[],
   setup: Partial<SetupSelection>
 ): Track[] {
   return tracks.filter((track) => {
+    if (
+      setup.occasion &&
+      setup.occasion !== "any" &&
+      !track.occasion.includes(setup.occasion)
+    ) {
+      return false;
+    }
     if (
       setup.languages &&
       setup.languages.length > 0 &&
@@ -53,9 +60,9 @@ export function filterTracks(
       return false;
     }
     if (
-      setup.occasion &&
-      setup.occasion !== "any" &&
-      !track.occasion.includes(setup.occasion)
+      setup.mood &&
+      setup.mood !== "any" &&
+      !track.mood.includes(setup.mood)
     ) {
       return false;
     }

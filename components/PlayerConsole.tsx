@@ -10,10 +10,12 @@ import {
   formatTime,
 } from "@/lib/audio/engine";
 import { trackSource } from "@/lib/audio/track-source";
+import { BRAND } from "@/lib/brand";
 import {
-  ENERGY_CURVE_LABELS,
+  CROWD_LABELS,
   GENRE_LABELS,
   LANGUAGE_LABELS,
+  MOOD_LABELS,
   OCCASION_LABELS,
 } from "@/lib/labels";
 import { useDjStore } from "@/lib/store/dj-store";
@@ -39,7 +41,7 @@ export function PlayerConsole() {
   const [liveTrack, setLiveTrack] = useState<Track | null>(null);
   const [cueTrack, setCueTrack] = useState<Track | null>(null);
   const [agentReason, setAgentReason] = useState<string>(
-    "Tap Start Auto-Mix to cue Deck A and wake up the room."
+    "Tap Start the party — pehla track ready hai."
   );
 
   const [livePos, setLivePos] = useState(0);
@@ -238,21 +240,22 @@ export function PlayerConsole() {
   }, []);
 
   const summaryParts = [
+    setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : "All scenes",
     setup.languages.length > 0
       ? setup.languages.map((l) => LANGUAGE_LABELS[l]).slice(0, 2).join(" / ")
-      : "All Languages",
+      : "All languages",
     setup.genres.length > 0
       ? setup.genres.map((g) => GENRE_LABELS[g]).slice(0, 2).join(" / ")
-      : "All Genres",
-    setup.occasion !== "any" ? OCCASION_LABELS[setup.occasion] : null,
-    ENERGY_CURVE_LABELS[setup.energyCurve],
+      : "All styles",
+    setup.mood !== "any" ? MOOD_LABELS[setup.mood] : null,
+    CROWD_LABELS[setup.crowd],
   ].filter(Boolean);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between gap-6 px-4 py-5 sm:px-8 sm:py-7">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <span className="font-display text-2xl tracking-[0.08em] text-fg">
-          CUE<span className="text-accent">01</span>
+        <span className="font-display text-2xl font-extrabold tracking-[0.06em] text-fg">
+          {BRAND.wordmark}
         </span>
 
         <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs">
@@ -274,8 +277,8 @@ export function PlayerConsole() {
           <button
             type="button"
             onClick={handleEndSet}
-            aria-label="End set and view summary"
-            className="cursor-pointer rounded-full border border-border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-muted transition-colors hover:border-fg/40 hover:text-fg"
+            aria-label="End party set and view summary"
+            className="cursor-pointer rounded-full border border-border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-muted transition-colors hover:border-secondary-text/60 hover:text-fg"
           >
             Close
           </button>
@@ -285,7 +288,7 @@ export function PlayerConsole() {
       {errorMsg ? (
         <div
           role="alert"
-          className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-200"
+          className="rounded-xl border border-secondary/50 bg-secondary-soft p-4 text-sm text-fg"
         >
           {errorMsg}
         </div>
@@ -293,36 +296,36 @@ export function PlayerConsole() {
 
       {!audioStarted ? (
         <section className="my-auto flex flex-col items-center justify-center gap-6 rounded-3xl border border-accent-border bg-surface p-8 text-center sm:p-14">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-accent">
-            Decks Armed · {summaryParts.join(" / ")}
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-secondary-text">
+            Decks Tayyar Hain · {summaryParts.join(" / ")}
           </p>
-          <h1 className="font-display text-5xl tracking-[0.04em] text-fg sm:text-7xl">
-            Ready When You Are
+          <h1 className="font-display text-5xl font-extrabold tracking-tight text-fg sm:text-7xl">
+            Chalo, Start Karein?
           </h1>
           <p className="max-w-md text-sm text-muted sm:text-base">
-            One tap unlocks browser audio, cues Deck A at its IN point, and
-            preloads the next track on Deck B.
+            Ek tap se audio unlock hoga — Deck A pe pehla gaana bajega aur Deck
+            B agle track ko ready rakhega.
           </p>
           <button
             type="button"
             onClick={() => void startSet()}
             disabled={isLoading}
-            className="cursor-pointer rounded-full bg-accent px-9 py-4 text-sm font-bold uppercase tracking-[0.16em] text-[#07080B] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+            className="cursor-pointer rounded-full bg-accent px-9 py-4 text-sm font-bold uppercase tracking-[0.14em] text-[#14080C] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
           >
-            {isLoading ? "Loading Decks..." : "Start Auto-Mix →"}
+            {isLoading ? "Decks Load Ho Rahe..." : "Start the party →"}
           </button>
         </section>
       ) : (
         <main className="grid grid-cols-1 gap-5 lg:grid-cols-[1.6fr_1fr]">
           <section
             aria-label={`Live Deck ${activeDeck}`}
-            className="flex flex-col justify-between gap-6 rounded-3xl border border-accent-border bg-surface p-6 shadow-[0_0_40px_rgba(0,240,255,0.08)] sm:p-8"
+            className="flex flex-col justify-between gap-6 rounded-3xl border border-accent-border bg-surface p-6 shadow-[0_0_40px_rgba(255,179,0,0.08)] sm:p-8"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-accent" />
                 <span className="font-mono text-xs font-semibold uppercase tracking-[0.18em] text-accent">
-                  Live · Deck {activeDeck}
+                  LIVE · Deck {activeDeck}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-[0.12em] text-muted">
@@ -343,7 +346,7 @@ export function PlayerConsole() {
             {liveTrack ? (
               <>
                 <div>
-                  <h1 className="font-display text-4xl leading-[0.95] tracking-[0.02em] text-fg sm:text-6xl">
+                  <h1 className="font-display text-4xl font-extrabold leading-[0.98] tracking-tight text-fg sm:text-6xl">
                     {liveTrack.title}
                   </h1>
                   <div className="mt-1.5 flex flex-wrap items-center gap-3 text-sm text-muted sm:text-base">
@@ -366,11 +369,11 @@ export function PlayerConsole() {
             ) : null}
 
             <div className="space-y-4 border-t border-border pt-4">
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-[#07080B]/70 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-[#14080C]/75 px-4 py-3">
                 <p className="font-mono text-xs text-fg sm:text-sm">
-                  <span className="mr-2 text-accent">AGENT //</span>
+                  <span className="mr-2 text-accent">MEHFIL //</span>
                   {isCrossfading
-                    ? `Crossfading into ${cueTrack?.title ?? "next track"}...`
+                    ? `Mix ho raha hai — ${cueTrack?.title ?? "agla track"} aa raha hai...`
                     : agentReason}
                 </p>
               </div>
@@ -380,9 +383,9 @@ export function PlayerConsole() {
                   type="button"
                   onClick={() => void handleTogglePause()}
                   aria-label={isPaused ? "Resume playback" : "Pause playback"}
-                  className="cursor-pointer rounded-full bg-accent px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#07080B]"
+                  className="cursor-pointer rounded-full bg-accent px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#14080C]"
                 >
-                  {isPaused ? "Resume" : "Pause"}
+                  {isPaused ? "Chalao (Resume)" : "Roko (Pause)"}
                 </button>
 
                 <button
@@ -413,12 +416,12 @@ export function PlayerConsole() {
 
           <aside
             aria-label={`Cueing Deck ${activeDeck === "A" ? "B" : "A"}`}
-            className="flex flex-col justify-between gap-5 rounded-3xl border border-border bg-surface/60 p-5 opacity-85 sm:p-6"
+            className="flex flex-col justify-between gap-5 rounded-3xl border border-border bg-surface/65 p-5 opacity-90 sm:p-6"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs uppercase tracking-[0.18em] text-muted">
-                  Up Next · Deck {activeDeck === "A" ? "B" : "A"}
+                <span className="font-mono text-xs uppercase tracking-[0.18em] text-secondary-text">
+                  CUEING · Deck {activeDeck === "A" ? "B" : "A"}
                 </span>
                 <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted tabular-nums">
                   {cueTrack ? `${cueTrack.bpm} BPM · E${cueTrack.energy}` : "..."}
@@ -428,7 +431,7 @@ export function PlayerConsole() {
               {cueTrack ? (
                 <div className="space-y-4">
                   <div>
-                    <h2 className="font-display text-3xl leading-[0.98] tracking-[0.02em] text-fg">
+                    <h2 className="font-display text-3xl font-bold leading-[1.02] tracking-tight text-fg">
                       {cueTrack.title}
                     </h2>
                     <p className="mt-1 text-sm text-muted">
@@ -451,7 +454,7 @@ export function PlayerConsole() {
                   />
                 </div>
               ) : (
-                <p className="text-sm text-muted">Cueing next track...</p>
+                <p className="text-sm text-muted">Agla track cue ho raha hai...</p>
               )}
             </div>
 
@@ -460,7 +463,7 @@ export function PlayerConsole() {
                 type="button"
                 onClick={() => void handleRemoveNext()}
                 disabled={isCrossfading || !cueTrack}
-                className="cursor-pointer rounded-full border border-border px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted transition-colors hover:border-fg/40 hover:text-fg disabled:opacity-40"
+                className="cursor-pointer rounded-full border border-border px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted transition-colors hover:border-secondary-text/60 hover:text-fg disabled:opacity-40"
               >
                 Remove Next
               </button>
@@ -469,7 +472,7 @@ export function PlayerConsole() {
                 onClick={() => triggerTransition("played")}
                 disabled={isCrossfading || !cueTrack}
                 aria-label="Crossfade to queued track now"
-                className="cursor-pointer rounded-full border border-accent-border bg-accent-soft px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-accent transition-colors hover:bg-accent hover:text-[#07080B] disabled:opacity-40"
+                className="cursor-pointer rounded-full border border-accent-border bg-accent-soft px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-accent transition-colors hover:bg-accent hover:text-[#14080C] disabled:opacity-40"
               >
                 Play Next →
               </button>
@@ -479,8 +482,8 @@ export function PlayerConsole() {
       )}
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
-        <span>Space: Pause / Resume · →: Skip</span>
-        <span>{history.length} transitions logged</span>
+        <span>Space: Roko / Chalao · →: Skip</span>
+        <span>{history.length} gaane mixed</span>
       </footer>
     </div>
   );
